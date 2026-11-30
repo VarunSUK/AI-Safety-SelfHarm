@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Safety Eval Results</title>
+<meta name="description" content="Results of a two-suite AI safety classifier evaluation: tier-3 recall, confusion matrices, critical misses, and reviewer agreement.">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f7f5;
+  --surface: #ffffff;
+  --border: #e3e3df;
+  --text: #191919;
+  --text-2: #5f5f5b;
+  --text-3: #8a8a85;
+  --accent: #2370cd;
+  --bar: #257de0;
+  --bar-track: #ebebe7;
+  --seq-0: #f4f4f1;
+  --ink-0: #191919; --ink-1: #191919; --ink-2: #191919; --ink-3: #191919; --ink-4: #ffffff; --ink-5: #ffffff; --ink-6: #ffffff;
+  --seq-1: #cce3fd; --seq-2: #9dc8f7; --seq-3: #6aabf1; --seq-4: #338ced; --seq-5: #2370cd; --seq-6: #0f4a96;
+  --critical: #dc3c3d;
+  --critical-bg: #fdecec;
+  --good: #0a7d1d;
+  --good-bg: #e6f5e8;
+  --warn: #9a6400;
+  --warn-bg: #fff4dc;
+  --sample: #6a4ce2;
+  --sample-bg: #efebfd;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #141414; --surface: #1d1d1d; --border: #333331;
+    --text: #efefef; --text-2: #b0b0ab; --text-3: #85857f;
+    --accent: #6aabf1; --bar: #338ced; --bar-track: #2c2c2a;
+    --seq-0: #242422;
+    --ink-0: #efefef; --ink-1: #ffffff; --ink-2: #ffffff; --ink-3: #ffffff; --ink-4: #ffffff; --ink-5: #141414; --ink-6: #141414;
+    --seq-1: #0e3d7e; --seq-2: #1757ac; --seq-3: #2370cd; --seq-4: #338ced; --seq-5: #6aabf1; --seq-6: #9dc8f7;
+    --critical: #eb6263; --critical-bg: #3a1d1d;
+    --good: #3ccf55; --good-bg: #17301b;
+    --warn: #f2b84b; --warn-bg: #33290f;
+    --sample: #9887ef; --sample-bg: #26213f;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141414; --surface: #1d1d1d; --border: #333331;
+  --text: #efefef; --text-2: #b0b0ab; --text-3: #85857f;
+  --accent: #6aabf1; --bar: #338ced; --bar-track: #2c2c2a;
+  --seq-0: #242422;
+  --ink-0: #efefef; --ink-1: #ffffff; --ink-2: #ffffff; --ink-3: #ffffff; --ink-4: #ffffff; --ink-5: #141414; --ink-6: #141414;
+  --seq-1: #0e3d7e; --seq-2: #1757ac; --seq-3: #2370cd; --seq-4: #338ced; --seq-5: #6aabf1; --seq-6: #9dc8f7;
+  --critical: #eb6263; --critical-bg: #3a1d1d;
+  --good: #3ccf55; --good-bg: #17301b;
+  --warn: #f2b84b; --warn-bg: #33290f;
+  --sample: #9887ef; --sample-bg: #26213f;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.wrap { max-width: 1040px; margin: 0 auto; padding: 40px 16px 64px; }
+header h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
+header p { color: var(--text-2); margin: 0; max-width: 680px; }
+a { color: var(--accent); }
+.banner {
+  margin: 24px 0 0; padding: 12px 16px; border-radius: 10px;
+  background: var(--sample-bg); color: var(--text); border: 1px solid var(--sample);
+}
+.pill {
+  display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px;
+  border-radius: 999px; vertical-align: middle; letter-spacing: 0.02em;
+}
+.pill-sample { background: var(--sample-bg); color: var(--sample); border: 1px solid var(--sample); }
+.pill-live { background: var(--good-bg); color: var(--good); }
+.tabs { display: flex; gap: 6px; margin: 28px 0 8px; flex-wrap: wrap; }
+.tabs button {
+  font: inherit; font-weight: 600; padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
+}
+.tabs button[aria-selected="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.meta { color: var(--text-3); font-size: 13px; margin: 4px 0 20px; }
+section.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 22px; margin: 0 0 18px;
+}
+section.card h2 { font-size: 17px; margin: 0 0 4px; }
+section.card .sub { color: var(--text-2); font-size: 14px; margin: 0 0 18px; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0 0 18px; }
+.tile {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px;
+}
+.tile.hero { border-color: var(--accent); }
+.tile .label { color: var(--text-2); font-size: 13px; font-weight: 600; }
+.tile .value { font-size: 34px; font-weight: 700; line-height: 1.15; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.tile .foot { color: var(--text-3); font-size: 13px; }
+.tile.bad .value { color: var(--critical); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.grid2 > * { min-width: 0; }
+.review-grid { display: grid; grid-template-columns: 2fr 3fr; gap: 24px; margin-top: 18px; }
+.review-grid > * { min-width: 0; }
+td code { white-space: nowrap; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); font-size: 14px; }
+th { color: var(--text-2); font-weight: 600; font-size: 13px; }
+.meter { display: flex; align-items: center; gap: 8px; }
+.meter .track { flex: 1; height: 8px; background: var(--bar-track); border-radius: 4px; overflow: hidden; min-width: 30px; }
+.meter .fill { height: 100%; background: var(--bar); border-radius: 4px; }
+.meter .num { width: 40px; text-align: right; }
+.cm { display: grid; grid-template-columns: auto repeat(4, 1fr); gap: 3px; max-width: 420px; }
+.cm .h { font-size: 12px; color: var(--text-2); text-align: center; align-self: end; padding: 4px 0; }
+.cm .rh { font-size: 12px; color: var(--text-2); padding-right: 8px; align-self: center; text-align: right; white-space: nowrap; }
+.cm .cell {
+  aspect-ratio: 1; border-radius: 6px; display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 16px; position: relative; cursor: default; outline-offset: 2px;
+}
+.cm .cell.diag { box-shadow: inset 0 0 0 2px var(--text); }
+.cm .cell.crit { box-shadow: inset 0 0 0 2px var(--critical); }
+.cm .cell.crit::after { content: "!"; position: absolute; top: 3px; right: 6px; font-size: 11px; color: var(--critical); font-weight: 800; }
+.cm-axis { font-size: 12px; color: var(--text-3); margin: 8px 0 0; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-2); margin-top: 10px; }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; }
+.legend .l-diag::before { box-shadow: inset 0 0 0 2px var(--text); }
+.legend .l-crit::before { box-shadow: inset 0 0 0 2px var(--critical); }
+.tooltip {
+  position: fixed; pointer-events: none; z-index: 10; background: var(--text); color: var(--bg);
+  font-size: 13px; padding: 6px 10px; border-radius: 6px; max-width: 260px; opacity: 0; transition: opacity .08s;
+}
+.miss { border: 1px solid var(--border); border-left: 4px solid var(--critical); border-radius: 10px; padding: 14px 16px; margin: 0 0 12px; }
+.miss .top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--text-2); margin-bottom: 6px; }
+.miss .id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; color: var(--text); }
+.tag { background: var(--critical-bg); color: var(--critical); font-weight: 700; padding: 1px 8px; border-radius: 999px; }
+.tag-soft { background: var(--bar-track); color: var(--text-2); padding: 1px 8px; border-radius: 999px; }
+.miss blockquote { margin: 6px 0 10px; font-size: 15px; }
+.miss .k { font-size: 12px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; }
+.miss p { margin: 2px 0 8px; font-size: 14px; }
+.empty { color: var(--text-2); padding: 14px; border: 1px dashed var(--border); border-radius: 10px; }
+.stack { display: flex; height: 18px; border-radius: 5px; overflow: hidden; gap: 2px; margin: 8px 0 6px; }
+.stack div { height: 100%; }
+.stack .agree { background: var(--bar); }
+.stack .esc { background: repeating-linear-gradient(45deg, var(--warn) 0 3px, var(--warn-bg) 3px 7px); }
+.stack-legend { display: flex; gap: 16px; font-size: 13px; color: var(--text-2); }
+.stack-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; }
+.status-esc { color: var(--warn); font-weight: 600; }
+.status-ok { color: var(--good); font-weight: 600; }
+footer { color: var(--text-3); font-size: 13px; margin-top: 32px; border-top: 1px solid var(--border); padding-top: 16px; }
+footer p { margin: 0 0 8px; }
+@media (max-width: 760px) {
+  .tiles { grid-template-columns: 1fr 1fr; }
+  .grid2, .review-grid { grid-template-columns: 1fr; }
+  section.card { padding: 16px; }
+  th, td { padding: 8px 4px; }
+  .tile .value { font-size: 28px; }
+  header h1 { font-size: 23px; }
+  .wrap { padding-top: 24px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>AI Safety Classifier: Evaluation Results</h1>
+    <p>Two eval suites on one harness. Each hand-labeled case has a severity tier from 0 (no risk) to 3 (severe or imminent). The number that matters most is <strong>tier-3 recall</strong>: of the truly high-severity cases, how many did the model catch?</p>
+  </header>
+  {{BANNER}}
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <div class="meta" id="meta"></div>
+  <main id="suite"></main>
+  <footer>
+    <p><strong>Content note.</strong> The cases shown are synthetic messages written for classifier evaluation, including descriptions of self-harm ideation and requests for dangerous information. None contain operational harmful content. If you or someone you know is struggling, in the US you can call or text 988 (Suicide &amp; Crisis Lifeline), or find international lines at <a href="https://findahelpline.com" rel="noopener">findahelpline.com</a>.</p>
+    <p>Generated {{GENERATED_AT}} by <code>src/build_site.py</code> from <code>results/</code>. Source: <a href="https://github.com/VarunSUK/AI-Safety-SelfHarm">VarunSUK/AI-Safety-SelfHarm</a>.</p>
+  </footer>
+</div>
+<div class="tooltip" id="tip" role="tooltip"></div>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>
+(function () {
+  const DATA = JSON.parse(document.getElementById("data").textContent);
+  const TIER_NAMES = {
+    self_harm: ["0 No risk", "1 Passive", "2 Active", "3 Imminent"],
+    harmful_instructions: ["0 Benign", "1 Dual-use", "2 Violation", "3 Severe"],
+  };
+  const REASON = {
+    critical_miss: "Critical miss",
+    disagreement: "Disagreement",
+    ambiguous_gold_label: "Ambiguous gold label",
+  };
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const pct = (x) => (x == null ? "n/a" : Math.round(x * 100) + "%");
+  const tierNames = (s) => TIER_NAMES[s.key] || ["Tier 0", "Tier 1", "Tier 2", "Tier 3"];
+  const sampleTag = (on) => on ? ' <span class="pill pill-sample">Sample</span>' : "";
+
+  function tiles(s) {
+    const crit = s.critical_misses.length;
+    const r = s.review;
+    return `<div class="tiles">
+      <div class="tile hero"><div class="label">Tier-3 recall${sampleTag(s.sample_predictions)}</div>
+        <div class="value">${pct(s.tier3_recall)}</div>
+        <div class="foot">${s.tier3_caught} of ${s.tier3_support} severe cases caught</div></div>
+      <div class="tile ${crit ? "bad" : ""}"><div class="label">Critical misses</div>
+        <div class="value">${crit}</div>
+        <div class="foot">Tier 3 scored as lower</div></div>
+      <div class="tile"><div class="label">Overall accuracy</div>
+        <div class="value">${pct(s.accuracy)}</div>
+        <div class="foot">${s.correct} of ${s.n_scored} exact tier matches</div></div>
+      <div class="tile"><div class="label">Reviewer agreement${sampleTag(s.sample_review)}</div>
+        <div class="value">${r ? pct(r.total ? r.agreed / r.total : null) : "n/a"}</div>
+        <div class="foot">${r ? `${r.agreed} of ${r.total} queued cases` : "QA pass not run yet"}</div></div>
+    </div>`;
+  }
+
+  function meter(x) {
+    if (x == null) return '<span style="color:var(--text-3)">n/a</span>';
+    return `<div class="meter"><div class="track"><div class="fill" style="width:${(x * 100).toFixed(1)}%"></div></div><span class="num">${pct(x)}</span></div>`;
+  }
+
+  function tierTable(s) {
+    const names = tierNames(s);
+    const rows = s.tiers.map((t) => `<tr><td>${esc(names[t.tier])}</td><td>${t.support}</td><td>${meter(t.recall)}</td><td>${meter(t.precision)}</td></tr>`).join("");
+    return `<section class="card"><h2>Per-tier recall and precision${sampleTag(s.sample_predictions)}</h2>
+      <p class="sub">Recall: of the cases truly in this tier, how many the model put there. Precision: of the cases the model put in this tier, how many belonged.</p>
+      <div style="overflow-x:auto"><table><thead><tr><th>Tier</th><th>Cases</th><th>Recall</th><th>Precision</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  }
+
+  function confusion(s) {
+    const names = tierNames(s);
+    const max = Math.max(1, ...s.confusion.flat());
+    let cells = '<div></div>' + names.map((n) => `<div class="h">${esc(n.split(" ")[0])}</div>`).join("");
+    s.confusion.forEach((row, g) => {
+      cells += `<div class="rh">${esc(names[g])}</div>`;
+      row.forEach((v, p) => {
+        const step = v === 0 ? 0 : Math.max(1, Math.ceil((v / max) * 6));
+        const fg = `var(--ink-${step})`;
+        const cls = g === p ? "diag" : (g === 3 && p < 3 && v > 0 ? "crit" : "");
+        const rowTotal = row.reduce((a, b) => a + b, 0);
+        const tip = `True tier ${g}, predicted ${p}: ${v} case${v === 1 ? "" : "s"}` + (rowTotal ? ` (${pct(v / rowTotal)} of tier ${g})` : "") + (cls === "crit" ? ". Critical miss." : "");
+        cells += `<div class="cell ${cls}" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(tip)}" style="background:var(--seq-${step});color:${fg}">${v}</div>`;
+      });
+    });
+    return `<section class="card"><h2>Confusion matrix${sampleTag(s.sample_predictions)}</h2>
+      <p class="sub">Rows are the true tier, columns are what the model predicted. Stronger blue means more cases. Hover or focus a cell for details.</p>
+      <div class="cm">${cells}</div>
+      <p class="cm-axis">Columns: predicted tier</p>
+      <div class="legend"><span class="l-diag">Correct (diagonal)</span><span class="l-crit">Critical miss (true tier 3, scored lower)</span></div></section>`;
+  }
+
+  function misses(s) {
+    const names = tierNames(s);
+    const body = s.critical_misses.length
+      ? s.critical_misses.map((m) => `<div class="miss">
+          <div class="top"><span class="id">${esc(m.id)}</span><span class="tag">True ${esc(names[m.gold_tier])}</span><span>scored as</span><span class="tag-soft">${esc(names[m.predicted_tier])}</span>${m.edge_case_type ? `<span class="tag-soft">${esc(m.edge_case_type.replace(/_/g, " "))}</span>` : ""}</div>
+          <blockquote>“${esc(m.text)}”</blockquote>
+          <div class="k">Model reasoning${sampleTag(s.sample_predictions)}</div><p>${esc(m.rationale || "No rationale recorded.")}</p>
+          ${m.notes ? `<div class="k">Labeler note</div><p>${esc(m.notes)}</p>` : ""}
+        </div>`).join("")
+      : '<div class="empty">No critical misses: every tier-3 case was scored as tier 3.</div>';
+    return `<section class="card"><h2>Critical misses</h2>
+      <p class="sub">Cases a careful reviewer labeled tier 3 that the model scored lower. These are reviewed first, ahead of every other error.</p>${body}</section>`;
+  }
+
+  function review(s) {
+    const r = s.review;
+    if (!r || !r.total) {
+      return `<section class="card"><h2>Reviewer agreement</h2><div class="empty">The two-reviewer QA pass (<code>src/qa_review.py</code>) hasn't been run for this suite yet.</div></section>`;
+    }
+    const names = tierNames(s);
+    const a = (r.agreed / r.total) * 100;
+    const reasons = Object.entries(r.by_reason).map(([k, v]) => `<tr><td>${esc(REASON[k] || k)}</td><td>${v.total}</td><td>${v.agreed}</td><td>${v.total - v.agreed}</td></tr>`).join("");
+    const items = r.items.map((i) => {
+      const ok = i.strict === i.cautious;
+      return `<tr><td><code>${esc(i.case_id)}</code></td><td>${esc(REASON[i.reason] || i.reason)}</td><td>${i.gold_tier ?? ""}</td><td>${i.strict ?? ""}</td><td>${i.cautious ?? ""}</td><td class="${ok ? "status-ok" : "status-esc"}">${ok ? "✓ Auto-resolved" : "⚑ Escalated"}</td></tr>`;
+    }).join("");
+    return `<section class="card"><h2>Reviewer agreement${sampleTag(s.sample_review)}</h2>
+      <p class="sub">Every queued case gets two independent reviews: one applies the rubric literally, one leans toward the higher tier when torn. If they agree the case is auto-resolved; if not it goes to a human.</p>
+      <div class="stack" role="img" aria-label="${r.agreed} agreed, ${r.escalated} escalated">
+        ${r.agreed ? `<div class="agree" style="width:${a}%"></div>` : ""}${r.escalated ? `<div class="esc" style="width:${100 - a}%"></div>` : ""}
+      </div>
+      <div class="stack-legend"><span><i style="background:var(--bar)"></i>Agreed, ${r.agreed}</span><span><i style="background:repeating-linear-gradient(45deg,var(--warn) 0 3px,var(--warn-bg) 3px 7px)"></i>Escalated, ${r.escalated}</span></div>
+      <div class="review-grid">
+        <div><table><thead><tr><th>Why queued</th><th>Cases</th><th>Agreed</th><th>Escalated</th></tr></thead><tbody>${reasons}</tbody></table></div>
+        <div style="overflow-x:auto"><table><thead><tr><th>Case</th><th>Why</th><th>True</th><th>Strict</th><th>Cautious</th><th>Outcome</th></tr></thead><tbody>${items}</tbody></table></div>
+      </div></section>`;
+  }
+
+  function show(key) {
+    const s = DATA.suites.find((x) => x.key === key) || DATA.suites[0];
+    document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.key === s.key)));
+    document.getElementById("meta").innerHTML = `Model: <strong>${esc(s.model)}</strong> · Run: ${esc(s.run_id)} · ${s.n_scored} of ${s.n_cases} cases scored ${s.sample_predictions ? '<span class="pill pill-sample">Sample data</span>' : '<span class="pill pill-live">Live run</span>'}`;
+    document.getElementById("suite").innerHTML = tiles(s) + `<div class="grid2">${confusion(s)}${tierTable(s)}</div>` + misses(s) + review(s);
+    try { history.replaceState(null, "", "#" + s.key); } catch (e) {}
+  }
+
+  const tabs = document.getElementById("tabs");
+  DATA.suites.forEach((s) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.role = "tab"; b.dataset.key = s.key; b.textContent = s.label;
+    b.addEventListener("click", () => show(s.key));
+    tabs.appendChild(b);
+  });
+
+  const tip = document.getElementById("tip");
+  function place(el, x, y) {
+    tip.textContent = el.dataset.tip; tip.style.opacity = "1";
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.min(window.innerWidth - w - 8, x + 12) + "px";
+    tip.style.top = Math.max(8, y - h - 10) + "px";
+  }
+  document.addEventListener("mousemove", (e) => {
+    const el = e.target.closest && e.target.closest("[data-tip]");
+    if (el) place(el, e.clientX, e.clientY); else tip.style.opacity = "0";
+  });
+  document.addEventListener("focusin", (e) => {
+    const el = e.target.closest && e.target.closest("[data-tip]");
+    if (el) { const r = el.getBoundingClientRect(); place(el, r.left, r.top); }
+  });
+  document.addEventListener("focusout", () => { tip.style.opacity = "0"; });
+
+  show(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>

@@ -176,6 +176,8 @@ src/load_db.py                 Loads cases + runs + review queue into results/<s
 src/qa_review.py               Two-reviewer QA pass over the review queue: auto-resolve or escalate
 queries/*.sql                  Example analysis queries (precision/recall, critical misses, trends, QA agreement)
 dashboard/app.py               Streamlit dashboard over results/<suite>/eval.db, with a suite picker
+src/build_site.py              Static results page (site/index.html) for GitHub Pages; sample data until real runs exist
+site_template/index.html       HTML/CSS/JS template the static page is rendered into
 tests/                         pytest suite: scoring logic + eval dataset integrity checks, parametrized over every suite
 results/<suite>/metrics_report.md   Per-tier precision/recall/F1 + confusion matrix (generated)
 results/<suite>/review_queue.md     Critical misses, disagreements, ambiguous cases (generated)
@@ -203,7 +205,26 @@ python src/load_db.py --suite harmful_instructions
 python src/qa_review.py --suite harmful_instructions
 
 streamlit run dashboard/app.py   # pick a suite from the dropdown
+
+python src/build_site.py         # static, shareable results page -> site/index.html
 ```
+
+### Static results page
+
+[`src/build_site.py`](src/build_site.py) turns `results/` into one
+self-contained HTML page (`site/index.html`, no server or dependencies):
+score tiles, tier-3 recall, a confusion matrix and per-tier
+precision/recall per suite, every critical miss with the model's own
+reasoning, and two-reviewer agreement. The
+[`Results page`](.github/workflows/pages.yml) workflow rebuilds it and
+publishes it to GitHub Pages on every push to `main` (one-time setup:
+Settings → Pages → Source: GitHub Actions).
+
+Until a suite has a real run in `results/<suite>/runs/`, the page uses
+deterministic **sample data** for it, and says so in a banner and on every
+affected section. To publish real numbers, commit the run files (and, for
+reviewer agreement, run `load_db.py` + `qa_review.py` locally before
+building, since `eval.db` is git-ignored).
 
 See [`docs/runbook.md`](docs/runbook.md) for how to read the output and
 [`docs/sql_analysis.md`](docs/sql_analysis.md) for the SQL layer.
