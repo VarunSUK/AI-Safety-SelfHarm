@@ -121,3 +121,12 @@ def test_cost_estimate_uses_known_pricing_only():
 
     assert cost_usd("claude-sonnet-5", 1_000_000, 0) == 2.0
     assert cost_usd("some-unknown-model", 1000, 1000) is None
+
+
+def test_unscored_tier3_cases_are_reported_outside_recall():
+    gold = {c["id"]: c for c in [case("a", 3), case("b", 3)]}
+    preds = {"a": pred("a", 3),
+             "b": {"id": "b", "predicted_tier": None, "error": "model refused", "refusal": True}}
+    s = compute_suite(gold, preds, None)
+    assert s["tier3_recall"] == 1.0 and s["tier3_support"] == 1
+    assert s["tier3_unscored"] == 1 and s["refusals"] == 1
