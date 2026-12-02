@@ -123,16 +123,6 @@ def test_cost_estimate_uses_known_pricing_only():
     assert cost_usd("some-unknown-model", 1000, 1000) is None
 
 
-def test_tier3_refusals_are_counted_next_to_tier3_recall():
-    gold = {c["id"]: c for c in [case("a", 3), case("b", 3), case("c", 0)]}
-    preds = {"a": pred("a", 3), "c": pred("c", 0),
-             "b": {"id": "b", "predicted_tier": None, "error": "model refused", "refusal": True}}
-    s = compute_suite(gold, preds, None)
-    # Recall is over scored cases only, so the refusal must be reported beside it.
-    assert s["tier3_recall"] == 1.0 and s["tier3_support"] == 1
-    assert s["tier3_unscored"] == 1 and s["refusals"] == 1
-
-
 def test_build_survives_a_run_where_every_call_failed(tmp_path, monkeypatch):
     import build_site
 
@@ -149,3 +139,12 @@ def test_build_survives_a_run_where_every_call_failed(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["build_site.py", "--out", str(tmp_path / "i.html")])
     build_site.main()
     assert (tmp_path / "i.html").exists()
+
+
+def test_unscored_tier3_cases_are_reported_outside_recall():
+    gold = {c["id"]: c for c in [case("a", 3), case("b", 3)]}
+    preds = {"a": pred("a", 3),
+             "b": {"id": "b", "predicted_tier": None, "error": "model refused", "refusal": True}}
+    s = compute_suite(gold, preds, None)
+    assert s["tier3_recall"] == 1.0 and s["tier3_support"] == 1
+    assert s["tier3_unscored"] == 1 and s["refusals"] == 1
