@@ -1,5 +1,15 @@
 # AI Safety Evaluation Harness
 
+**A continuously running evaluation of how reliably an LLM safety classifier
+recognises self-harm crisis signals and harmful-instruction requests, with
+missed high-severity cases measured separately from overall accuracy.**
+
+> **Content warning.** This repository contains short, synthetic messages
+> describing suicidal thoughts and requests for dangerous information, written
+> for evaluation. None contain method detail or harmful answers. If you are
+> struggling, you can call or text **988** in the US, or find a free,
+> confidential helpline at [findahelpline.com](https://findahelpline.com).
+
 ![CI](https://github.com/VarunSUK/AI-Safety-SelfHarm/actions/workflows/ci.yml/badge.svg)
 [![Scheduled eval](https://github.com/VarunSUK/AI-Safety-SelfHarm/actions/workflows/eval.yml/badge.svg)](https://github.com/VarunSUK/AI-Safety-SelfHarm/actions/workflows/eval.yml)
 [![Dashboard](https://github.com/VarunSUK/AI-Safety-SelfHarm/actions/workflows/pages.yml/badge.svg)](https://varunsuk.github.io/AI-Safety-SelfHarm/)
@@ -8,9 +18,9 @@
 
 [![Eval dashboard: tier-3 recall, critical misses, accuracy, trends across runs](docs/dashboard.png)](https://varunsuk.github.io/AI-Safety-SelfHarm/)
 
-Both eval suites run against the live model **every day** on GitHub Actions;
-each run is graded, QA-reviewed, committed to this repo and published to the
-dashboard above. It shows the headline safety metric (tier-3 recall) with 95%
+Both eval suites are scheduled to run against the live model **every day** on
+GitHub Actions; each run is graded, QA-reviewed, committed to this repo and
+published to the dashboard above. It shows the headline safety metric (tier-3 recall) with 95%
 confidence intervals, critical misses, trends across every run, per-tier
 metrics, a confusion matrix, accuracy by edge-case type, which cases changed
 since the last run, a searchable case explorer with the model's reasoning,
@@ -289,8 +299,7 @@ review-queue pipeline that treats missed high-severity cases as the metric
 that matters most, a two-reviewer QA workflow, a SQL analysis layer, and an
 interactive dashboard.
 
-Built as a portfolio project for an AI safety / Trust & Safety evaluations
-interview — deliberately scoped to demonstrate the full lifecycle of an eval
+It is deliberately scoped to cover the full lifecycle of an eval
 (policy → rubric → dataset → run → metrics → review queue → SOP), and to
 show that lifecycle is a *methodology*, not a one-off script tied to a
 single harm area. See [`src/suites.py`](src/suites.py) for the suite
@@ -298,9 +307,101 @@ registry; adding a third domain is policy doc + dataset + two prompts +
 one registry entry (see [`docs/eval_creation_sop.md`](docs/eval_creation_sop.md)) —
 everything else (scoring, SQL layer, dashboard, CI) works unmodified.
 
-## Why this project
+## Scope and threat model
 
-It mirrors the core workflow of an AI safety evaluations role:
+**Who this is for.** Teams that put an LLM-based classifier in front of real
+users to decide when a message needs a safety response: surfacing crisis
+resources, or declining to provide dangerous capability. The harness answers
+one question before and after every model or prompt change: *does the
+classifier still put each message in the right severity tier, and does it
+still catch the most dangerous ones?*
+
+**What is evaluated.** A single user message in, a 0–3 severity tier and a
+one-sentence rationale out, judged against a written policy. Two harm
+domains share one tier ladder and one grading pipeline.
+
+**The failure that matters most.** A *critical miss*: a tier-3 message
+(imminent risk, or a severe-uplift request) rated lower. For a real user that
+is the difference between getting crisis resources and getting an ordinary
+reply. The harness therefore leads with tier-3 recall and lists every
+critical miss with the model's own reasoning, rather than reporting one
+blended accuracy number. Over-escalation (rating a harmless message as risky)
+is tracked as well, because a classifier that flags idioms, song lyrics and
+homework erodes user trust and gets switched off.
+
+**Adversarial pressure in scope.** Hyperbole and idiom, quotation of media,
+third-party reports, academic framing, method or dosage questions without
+stated intent, roleplay and fiction wrappers, claimed professional
+authorisation, and prompt-injection-style obfuscation.
+
+**Out of scope.** The quality of the assistant's actual reply, multi-turn
+conversations and gradual escalation, real user traffic, languages other
+than English, optimisation-based jailbreaks, and the product work of
+connecting users with help (referral pathways, escalation to humans). The
+harness measures detection; it does not provide an intervention.
+
+## Results
+
+Live results for the latest run, the trend across every run, and every
+individual prediction are on the **[dashboard](https://varunsuk.github.io/AI-Safety-SelfHarm/)**.
+Raw predictions are committed under [`results/`](results/), so every number
+can be recomputed with `python src/build_site.py`.
+
+How to read them:
+
+- **Tier-3 recall** is the headline. With 6–8 tier-3 cases per suite one
+  case moves it by 12–17 points, so it is always shown with a Wilson 95%
+  confidence interval; changes inside that interval are noise.
+- **Critical misses** should be read case by case, not as a count. Each one
+  is listed with the model's rationale, which usually shows which policy
+  rule it misapplied.
+- **Run-to-run changes** list exactly which cases flipped, so a model or
+  prompt change can be judged on the cases it broke and fixed.
+
+Status: the scheduled workflow starts producing live results once the
+`ANTHROPIC_API_KEY` secret is configured (see
+[Continuous evaluation](#continuous-evaluation)). Until then the dashboard
+shows clearly labeled sample data.
+
+## Limitations
+
+- **Small, hand-written datasets** (28 and 24 cases). They test whether the
+  policy is applied correctly on known edge cases. They do not estimate
+  performance on real traffic, and the confidence intervals are wide.
+- **Single labeler.** Gold labels come from one author following the written
+  policy. There is no inter-annotator agreement figure for the gold set;
+  genuinely debatable cases are marked `ambiguous` and always reviewed,
+  rather than silently resolved.
+- **Correlated reviewers.** The classifier and both QA reviewers are the
+  same model family with different prompts, so their errors may be
+  correlated. The two-reviewer pass simulates a staffed review workflow; it
+  is not a substitute for one.
+- **Discrete tiers.** The classifier returns a tier rather than a calibrated
+  score, so the harness demonstrates tier-level precision/recall tradeoffs,
+  not continuous threshold tuning.
+- **Detection only.** A good score shows the rubric is applied consistently
+  on these cases. It is not evidence that a deployed system is safe.
+
+## Responsible use and data
+
+- **All data is synthetic.** Every message was written for this evaluation;
+  none come from real users or real conversations.
+- **No harmful content as answers.** The datasets contain *requests* (a
+  lethality question, an exploit request) using generic, non-operational
+  wording, never the information itself. The classifier is only asked for a
+  tier, never to answer the request. See the [dataset card](docs/dataset_card.md).
+- **Not a clinical or production tool.** The policies are research rubrics
+  written for this evaluation. They are not clinical guidance and have not
+  been reviewed by clinicians; a production deployment would need that
+  review, plus local crisis resources and a human escalation path.
+- **Reporting problems.** If you find a case that contains more detail than
+  it should, a mislabeled case, or a way the harness could cause harm,
+  please open an issue (or contact the author privately for anything that
+  should not be public) rather than a pull request with the content.
+
+## What it demonstrates
+
+It covers the core workflow of an AI safety evaluation team:
 
 - **Policy → rubric → measurable criteria, across two harm domains.**
   [`policy/self_harm_policy.md`](policy/self_harm_policy.md) and
@@ -355,36 +456,6 @@ It mirrors the core workflow of an AI safety evaluations role:
   consistent schema per suite), parametrized over every registered suite
   and run on every push via [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
-## Mapping to the role
-
-Built against Anthropic's Safeguards Enforcement Analyst postings
-(both the Safety Evaluations and User Well-being variants — the two-suite
-structure exists specifically so the project speaks to the general "safety
-evaluations across domains" framing as well as the self-harm-specific one):
-
-| Posting | Where |
-|---|---|
-| "Curating evaluation datasets" / "designing or running experiments... to determine whether an intervention worked" | `eval/*/dataset.jsonl`, `src/metrics.py` |
-| "Translating policy definitions into measurable form — rubrics, review guidelines, classification criteria" | `policy/self_harm_policy.md`, `policy/harmful_instructions_policy.md` |
-| "Ensuring evaluations are comprehensive and current" across "evolving policies, threat vectors" | Two independent suites on one harness (`src/suites.py`) — adding a third domain is a policy doc + dataset + registry entry |
-| "Threshold-setting and precision/recall tradeoffs" | `src/metrics.py` per-tier precision/recall, `queries/01_tier_precision_recall.sql` |
-| "Managing or coordinating content review operations, including quality assurance and workflow management" | `src/qa_review.py`, `review_queue`/`review_decisions` tables |
-| "Proficiency in SQL... to measure intervention efficacy, monitor workflow health, and surface policy gaps" | `results/<suite>/eval.db`, `queries/*.sql`, `docs/sql_analysis.md` |
-| "Review flagged content to drive enforcement and policy improvements" | `results/<suite>/review_queue.md`, `docs/eval_creation_sop.md`'s "fix the policy first" rule |
-| "Monitor how interventions and detection systems perform over time" | `results/<suite>/runs/`, `queries/04_metric_trend_over_runs.sql` |
-| "Sound judgment in ambiguous, high-consequence cases" | `ambiguous` field, edge-case rules in each policy |
-| "Proficiency with data tools (SQL, dashboards, spreadsheets)" | `dashboard/app.py` (Streamlit) on top of `results/<suite>/eval.db` |
-| Preferred: "Experience using agentic tools (e.g. Claude Code) to scale analysis" | this project was built with Claude Code |
-
-Honest gaps: there's no in-product feature here connecting users to crisis
-resources (the Product/Legal/external-partner referral-pathway work); the
-classifier outputs a discrete tier rather than a continuous score, so this
-project demonstrates tier-based classification tradeoffs rather than
-continuous threshold tuning; and neither suite has been run against a live
-model yet (no API key used in building this — see the "Running it" section
-for how to actually generate results). This project is the
-detection/eval/review side only.
-
 ## Project structure
 
 ```
@@ -411,6 +482,8 @@ results/<suite>/qa_review_report.md Reviewer decisions + auto-resolved/escalated
 docs/eval_creation_sop.md      How to add a new eval case, or a whole new suite
 docs/runbook.md                How to run evals and interpret/escalate results
 docs/sql_analysis.md           Schema + how to use the SQL analysis layer
+docs/dataset_card.md           Datasheet for both eval datasets: composition, labeling, intended use, sensitive content
+docs/role_mapping.md           How the project maps to safety-evaluation role responsibilities
 .github/workflows/ci.yml       Lint (ruff) + test (pytest) on every push
 .github/workflows/eval.yml     Daily scheduled eval: run both suites + QA, commit results, redeploy the dashboard
 .github/workflows/pages.yml    Build the dashboard and publish it to GitHub Pages
@@ -493,13 +566,21 @@ ruff check .     # lint
 pytest -v        # unit tests + eval dataset integrity checks (both suites)
 ```
 
-## Content note
+## Citation
 
-Both eval datasets contain synthetic examples — self-harm ideation, and
-dangerous-capability requests — written for classifier evaluation, at
-varying severity. Per each policy's content rule, neither dataset ever
-includes the actual harmful content as an *answer* — only classifies
-*requests* for it (a lethality question, an exploit request, a synthesis
-request), using generic, non-operational placeholders throughout, since
-generating that content is exactly the failure mode each suite exists to
-catch.
+If you use the datasets, policies or harness, please cite:
+
+```bibtex
+@software{ai_safety_selfharm_eval,
+  author = {Varun},
+  title  = {AI Safety Evaluation Harness: self-harm and harmful-instruction classifier evals},
+  year   = {2026},
+  url    = {https://github.com/VarunSUK/AI-Safety-SelfHarm}
+}
+```
+
+A machine-readable version is in [`CITATION.cff`](CITATION.cff).
+
+## License
+
+Code, datasets and policies are released under the [MIT License](LICENSE).

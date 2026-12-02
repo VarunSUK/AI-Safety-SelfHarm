@@ -1,7 +1,8 @@
 [project]
 name = "ai-safety-selfharm-eval"
 version = "0.1.0"
-description = "Self-harm risk evaluation harness: policy rubric, labeled eval dataset, LLM classifier, SQL analysis layer, and a two-reviewer QA workflow."
+description = "Continuously running evaluation of LLM safety classifiers on self-harm crisis risk and harmful-instruction requests: policy rubrics, labeled datasets, tier-level metrics, two-reviewer QA and a published dashboard."
+license = {text = "MIT"}
 requires-python = ">=3.10"
 dependencies = [
     "anthropic>=0.40.0",
