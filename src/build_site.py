@@ -377,6 +377,12 @@ def compute_suite(gold, preds, review_items, model=None):
         "tier3_ci": t3["recall_ci"],
         "tier3_support": t3["support"],
         "tier3_caught": t3["tp"],
+        # Gold tier-3 cases with no prediction (API error or the model
+        # refusing to classify). They are not in tier3_recall's denominator,
+        # so the page reports them next to it.
+        "tier3_unscored": sum(
+            1 for c in cases if c["gold_tier"] == 3 and c["outcome"] == "error"
+        ),
         "macro_f1": sum(f1s) / len(f1s) if f1s else None,
         "critical_count": counts["critical_miss"],
         "under_count": counts["under"] + counts["critical_miss"],

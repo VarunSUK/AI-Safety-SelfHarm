@@ -676,7 +676,8 @@ python src/build_site.py               # writes site/index.html</code></pre>
 
     var tiles = [
       { cls: "headline", label: "Tier-3 recall", value: pct(m.tier3_recall, 0),
-        detail: m.tier3_caught + " of " + m.tier3_support + " highest-severity cases caught" + (m.tier3_ci ? " · 95% CI " + pct(m.tier3_ci[0], 0) + "–" + pct(m.tier3_ci[1], 0) : ""),
+        detail: m.tier3_caught + " of " + m.tier3_support + " scored tier-3 cases caught" + (m.tier3_ci ? " · 95% CI " + pct(m.tier3_ci[0], 0) + "–" + pct(m.tier3_ci[1], 0) : "") +
+          (m.tier3_unscored ? '<br><span style="color:var(--warn)">' + m.tier3_unscored + " more not scored (model refused or errored)</span>" : ""),
         extra: ciBar(m.tier3_ci, m.tier3_recall), delta: delta(m.tier3_recall, p.tier3_recall, true) },
       { label: "Critical misses", value: String(m.critical_count),
         detail: m.critical_count === 0 ? "No tier-3 case rated lower" : "Tier-3 case" + (m.critical_count === 1 ? "" : "s") + " rated lower than tier 3",
