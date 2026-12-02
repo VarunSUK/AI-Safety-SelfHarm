@@ -25,8 +25,8 @@ from suites import ROOT
 
 DEFAULT_MODEL = "claude-sonnet-5"
 # Generous ceiling: replies are ~60-70 output tokens, and max_tokens is a cap,
-# not a charge. Kept high enough that adaptive thinking never truncates JSON.
-MAX_TOKENS = 1024
+# not a charge, so lowering it saves nothing and only risks truncated JSON.
+MAX_TOKENS = 2048
 BATCH_POLL_SECONDS = 15
 BATCH_MAX_WAIT_SECONDS = int(os.environ.get("EVAL_BATCH_MAX_WAIT", 3 * 60 * 60))
 

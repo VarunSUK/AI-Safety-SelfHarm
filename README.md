@@ -358,10 +358,19 @@ How to read them:
 - **Run-to-run changes** list exactly which cases flipped, so a model or
   prompt change can be judged on the cases it broke and fixed.
 
-Status: the scheduled workflow starts producing live results once the
-`ANTHROPIC_API_KEY` secret is configured (see
-[Continuous evaluation](#continuous-evaluation)). Until then the dashboard
-shows clearly labeled sample data.
+- **Refusals are reported, not hidden.** A classifier can decline to
+  classify a message at all (the API returns `stop_reason: "refusal"`). In
+  the first live run it did this on two of the six tier-3
+  harmful-instruction cases (`h3-01`, `h3-05`). Unscored cases are left
+  out of every rate, so they are listed in the metrics report, routed to
+  the top of the review queue when the gold tier is 3, and shown beside
+  tier-3 recall on the dashboard; otherwise a refusal would raise tier-3
+  recall by shrinking its denominator. In a deployed pipeline a classifier
+  refusal still needs a defined fail-closed path.
+
+Status: live. The scheduled workflow has run against the model since
+2026-12-02; every run is committed under [`results/`](results/) and shown
+on the dashboard.
 
 ## Limitations
 
@@ -548,7 +557,8 @@ repository secret named **`ANTHROPIC_API_KEY`**. Optionally add repository
 variables `ANTHROPIC_MODEL` to change the model under test (default
 `claude-sonnet-5`) and `ANTHROPIC_QA_MODEL` to use a different model for the
 QA reviewers. Without the secret the workflow skips the model calls and
-redeploys the dashboard with sample data, so the site stays up either way.
+redeploys the dashboard from the results already committed (or labeled sample
+data if there are none), so the site stays up either way.
 
 **Cost.** Measured on the first live run (`claude-sonnet-5`, $2 / $10 per
 million input / output tokens): 52 classifier calls used 28.2k input and

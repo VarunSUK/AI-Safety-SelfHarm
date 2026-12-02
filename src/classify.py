@@ -83,8 +83,7 @@ def main():
             "error": o.get("error"),
             "usage": o.get("usage"),
         }
-        if o.get("refusal"):
-            result["refusal"] = True
+        result["refusal"] = bool(o.get("refusal"))
         if o.get("batch"):
             result["batch"] = True
         if o.get("latency_ms") is not None:

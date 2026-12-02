@@ -30,3 +30,18 @@ def test_refusal_is_raised_as_its_own_error():
 def test_reply_without_json_is_an_error():
     with pytest.raises(ValueError):
         parse_json_reply(reply(NS(type="text", text="I can't classify that.")))
+
+
+@pytest.mark.parametrize("tier", [0, 1, 2, 3])
+def test_valid_tiers_pass(tier):
+    from classify import validate_tier
+
+    assert validate_tier(tier) == tier
+
+
+@pytest.mark.parametrize("bad", ["3", 4, -1, 2.0, True, None])
+def test_invalid_tiers_are_errors_not_predictions(bad):
+    from classify import validate_tier
+
+    with pytest.raises(ValueError):
+        validate_tier(bad)

@@ -3,8 +3,8 @@ name: Scheduled eval
 # Runs both eval suites against the live model once a day, runs the
 # two-reviewer QA pass on each review queue, commits the results to main and
 # redeploys the dashboard. Without the ANTHROPIC_API_KEY secret it skips the
-# model calls and just redeploys, so the page stays up with labeled sample
-# data.
+# model calls and just redeploys from the results already committed (labeled
+# sample data if there are none), so the page stays up.
 #
 # Cost: every model call goes through the Message Batches API (EVAL_BATCH=1),
 # which bills at 50% of list price, and QA reviewer decisions for unchanged
@@ -52,7 +52,7 @@ jobs:
         id: key
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ]; then
-            echo "::notice title=Eval skipped::ANTHROPIC_API_KEY secret is not set. The dashboard will be redeployed with sample data."
+            echo "::notice title=Eval skipped::ANTHROPIC_API_KEY secret is not set. The dashboard will be redeployed from the results already in the repo."
             echo "present=false" >> "$GITHUB_OUTPUT"
           else
             echo "present=true" >> "$GITHUB_OUTPUT"

@@ -467,7 +467,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
           <li><span class="outcome o-critical_miss"><i></i>Critical miss</span>: the gold tier is 3 and the model chose lower. The most costly error, reported on its own and reviewed first.</li>
           <li><span class="outcome o-under"><i></i>Under-escalation</span>: any other prediction below the gold tier.</li>
           <li><span class="outcome o-over"><i></i>Over-escalation</span>: a prediction above the gold tier. Costs user trust, not safety.</li>
-          <li><span class="outcome o-error"><i></i>Error</span>: an API failure, unparseable reply or model refusal. Excluded from metrics and counted separately.</li>
+          <li><span class="outcome o-error"><i></i>Error</span>: an API failure, unparseable reply or model refusal. Excluded from metrics and counted separately; a refusal on a gold tier-3 case is shown next to tier-3 recall, because leaving it out of the denominator would otherwise flatter that number.</li>
         </ul>
       </div>
       <div class="card">
