@@ -477,7 +477,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
           <dt>Accuracy</dt><dd>Exact tier matches over scored cases.</dd>
           <dt>Macro-F1</dt><dd>Unweighted mean of per-tier F1, so small tiers count as much as large ones.</dd>
           <dt>Under / over rate</dt><dd>Share of scored cases predicted below / above their gold tier.</dd>
-          <dt>Cost</dt><dd>Classifier tokens × list price for the model. QA reviewer calls are not included.</dd>
+          <dt>Cost</dt><dd>Recorded tokens × list price, halved for requests sent through the Message Batches API. Includes QA reviewer calls; reviewer decisions reused from the cache cost nothing.</dd>
         </dl>
       </div>
       <div class="card">
@@ -1011,15 +1011,16 @@ python src/build_site.py               # writes site/index.html</code></pre>
   // ---------- history ----------
   function renderHistory() {
     var s = suite(), rows = s.history.slice().reverse().slice(0, 30);
-    var totalCost = s.history.reduce(function (a, h) { return a + (h.cost_usd || 0); }, 0);
+    var totalCost = s.history.reduce(function (a, h) { return a + (h.total_cost_usd || h.cost_usd || 0); }, 0);
     $("history-sub").innerHTML = s.history.length + " run" + (s.history.length === 1 ? "" : "s") + " recorded" +
-      (totalCost ? " · " + fmtCost(totalCost) + " estimated classifier spend in total" : "") + (s.history.length > 30 ? " · showing the latest 30" : "") + sampleTag(s.sample_predictions);
-    $("history-table").innerHTML = '<thead><tr><th>Run</th><th>Date</th><th>Model</th><th class="r">Scored</th><th class="r">Tier-3 recall</th><th class="r">Accuracy</th><th class="r">Macro-F1</th><th class="r">Critical</th><th class="r">Errors</th><th class="r">Tokens in / out</th><th class="r">Est. cost</th></tr></thead><tbody>' +
+      (totalCost ? " · " + fmtCost(totalCost) + " estimated spend in total (classifier + QA)" : "") + (s.history.length > 30 ? " · showing the latest 30" : "") + sampleTag(s.sample_predictions);
+    $("history-table").innerHTML = '<thead><tr><th>Run</th><th>Date</th><th>Model</th><th class="r">Scored</th><th class="r">Tier-3 recall</th><th class="r">Accuracy</th><th class="r">Macro-F1</th><th class="r">Critical</th><th class="r">Errors</th><th class="r">Tokens in / out</th><th class="r">Classifier</th><th class="r">QA</th><th class="r">Est. total</th></tr></thead><tbody>' +
       rows.map(function (h, i) {
         return "<tr" + (i === 0 ? ' style="font-weight:550"' : "") + '><td class="mono">' + esc(h.run_id) + "</td><td style=\"white-space:nowrap\">" + esc(fmtDateTime(h.timestamp)) + '</td><td class="mono">' + esc(h.model) + "</td>" +
           '<td class="r num">' + h.n_scored + '</td><td class="r num">' + pct(h.tier3_recall, 0) + '</td><td class="r num">' + pct(h.accuracy, 1) + '</td><td class="r num">' + f2(h.macro_f1) + "</td>" +
           '<td class="r num"' + (h.critical_count ? ' style="color:var(--critical)"' : "") + ">" + h.critical_count + '</td><td class="r num">' + h.errors + "</td>" +
-          '<td class="r num" style="white-space:nowrap">' + fmtTokens(h.tokens_in) + " / " + fmtTokens(h.tokens_out) + '</td><td class="r num">' + fmtCost(h.cost_usd) + "</td></tr>";
+          '<td class="r num" style="white-space:nowrap">' + fmtTokens(h.tokens_in + (h.qa_tokens_in || 0)) + " / " + fmtTokens(h.tokens_out + (h.qa_tokens_out || 0)) + '</td><td class="r num">' + fmtCost(h.cost_usd) +
+          '</td><td class="r num">' + fmtCost(h.qa_cost_usd) + '</td><td class="r num">' + fmtCost(h.total_cost_usd) + "</td></tr>";
       }).join("") + "</tbody>";
   }
 
