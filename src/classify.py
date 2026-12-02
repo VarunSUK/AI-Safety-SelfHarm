@@ -17,7 +17,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import llm
-from llm import DEFAULT_MODEL, Refusal, make_client, parse_json_reply  # noqa: F401
+from llm import (  # noqa: F401  (re-exported for callers and tests)
+    DEFAULT_MODEL,
+    Refusal,
+    make_client,
+    parse_json_reply,
+    validate_tier,
+)
 from suites import SUITES, get_suite
 
 ROOT = Path(__file__).resolve().parent.parent

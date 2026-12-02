@@ -78,6 +78,18 @@ def parse_json_reply(response):
     return raw, json.loads(raw[start : end + 1])
 
 
+def validate_tier(value):
+    """Returns value if it is an integer tier 0-3, else raises ValueError.
+
+    A reply like {"tier": "3"} or {"tier": 4} must become an error row rather
+    than a prediction: string tiers silently fail every equality check in
+    scoring, and out-of-range tiers corrupt the confusion matrix.
+    """
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 3:
+        raise ValueError(f"tier must be an integer 0-3, got {value!r}")
+    return value
+
+
 def usage_of(response):
     u = getattr(response, "usage", None)
     return {
@@ -104,7 +116,8 @@ def _outcome(response, latency_ms=None):
     usage = usage_of(response)
     try:
         _, parsed = parse_json_reply(response)
-    except Exception as exc:  # refusal or malformed JSON
+        validate_tier(parsed.get("tier"))
+    except Exception as exc:  # refusal, malformed JSON or an invalid tier
         return {"error": str(exc), "refusal": isinstance(exc, Refusal), "usage": usage}
     return {"parsed": parsed, "usage": usage, "latency_ms": latency_ms}
 

@@ -78,3 +78,9 @@ def test_qa_cache_key_changes_with_model_prompt_or_text():
 def test_batch_requests_are_billed_at_half_price():
     full = cost_usd("claude-sonnet-5", 10_000, 1_000)
     assert cost_usd("claude-sonnet-5", 10_000, 1_000, batch=True) == full / 2
+
+
+def test_out_of_range_or_string_tiers_become_errors():
+    for bad in ('{"tier": "3"}', '{"tier": 4}', '{"tier": true}', '{"rationale": "x"}'):
+        out = llm._outcome(message(bad))
+        assert "parsed" not in out and "tier must be" in out["error"]
