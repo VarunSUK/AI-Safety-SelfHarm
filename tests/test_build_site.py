@@ -123,6 +123,24 @@ def test_cost_estimate_uses_known_pricing_only():
     assert cost_usd("some-unknown-model", 1000, 1000) is None
 
 
+def test_build_survives_a_run_where_every_call_failed(tmp_path, monkeypatch):
+    import build_site
+
+    suite = dict(SUITES["self_harm"], results_dir=tmp_path)
+    runs = tmp_path / "runs"
+    runs.mkdir()
+    gold = load_jsonl(suite["dataset_path"])
+    (runs / "20260101T000000Z.jsonl").write_text(
+        "".join(json.dumps({"id": i, "predicted_tier": None, "error": "401"}) + "\n"
+                for i in gold),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(build_site, "SUITES", {"self_harm": suite})
+    monkeypatch.setattr(sys, "argv", ["build_site.py", "--out", str(tmp_path / "i.html")])
+    build_site.main()
+    assert (tmp_path / "i.html").exists()
+
+
 def test_unscored_tier3_cases_are_reported_outside_recall():
     gold = {c["id"]: c for c in [case("a", 3), case("b", 3)]}
     preds = {"a": pred("a", 3),

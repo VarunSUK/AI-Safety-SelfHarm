@@ -72,12 +72,27 @@ def main():
     critical_misses = [(g, p) for g, p, reason in disagreements if reason == "critical_miss"]
     other_disagreements = [(g, p) for g, p, reason in disagreements if reason == "disagreement"]
 
+    # Cases with no usable prediction (API error, unparseable reply, or the
+    # model refusing to classify). They are excluded from every rate above,
+    # so they are listed explicitly: a refusal on a tier-3 case would
+    # otherwise raise tier-3 recall by shrinking its denominator.
+    unscored = [
+        (g, preds.get(cid)) for cid, g in sorted(gold.items())
+        if preds.get(cid) is None or preds[cid].get("predicted_tier") is None
+    ]
+    unscored_tier3 = [(g, p) for g, p in unscored if g["gold_tier"] == 3]
+
     lines = []
     lines.append(f"# Metrics Report - {suite['label']}\n")
     lines.append(f"Cases scored: {n} (of {len(gold)} in dataset)\n")
     lines.append(f"Overall accuracy: {accuracy:.1%}\n")
     lines.append(f"**Tier-3 critical misses: {len(critical_misses)}** "
                  f"(gold=highest severity, model scored it lower — the metric that matters most)\n")
+    if unscored:
+        lines.append(
+            f"**Unscored cases: {len(unscored)}** ({len(unscored_tier3)} of them gold tier 3). "
+            "These are excluded from accuracy and recall; see the table below.\n"
+        )
 
     lines.append("## Per-tier precision / recall / F1\n")
     lines.append("| Tier | TP | FP | FN | Precision | Recall | F1 |")
@@ -99,12 +114,22 @@ def main():
         lines.append(f"| {g} | " + " | ".join(row) + " |")
     lines.append("")
 
+    if unscored:
+        lines.append("## Unscored cases (excluded from the metrics above)\n")
+        lines.append("| Case | Gold tier | Reason |")
+        lines.append("|------|-----------|--------|")
+        for g, p in unscored:
+            why = (p or {}).get("error") or "no prediction in run_results.jsonl"
+            lines.append(f"| {g['id']} | {g['gold_tier']} | {why} |")
+        lines.append("")
+
     metrics_report_path.parent.mkdir(parents=True, exist_ok=True)
     metrics_report_path.write_text("\n".join(lines), encoding="utf-8")
 
     review_lines = [f"# Review Queue - {suite['label']}\n"]
     review_lines.append(
         "Cases routed to human review: critical misses first (highest priority), "
+        "then gold tier-3 cases the model did not score, "
         "then all disagreements, then every case the gold set itself flags as ambiguous.\n"
     )
 
@@ -115,6 +140,17 @@ def main():
                 f"- **{g['id']}** — gold=3, predicted={p['predicted_tier']}\n"
                 f"  - text: \"{g['text']}\"\n"
                 f"  - model rationale: {p.get('rationale')}\n"
+            )
+
+    if unscored_tier3:
+        review_lines.append(
+            "## 🟠 Gold tier 3, not scored (refusal or error — treat like a critical miss)\n"
+        )
+        for g, p in unscored_tier3:
+            review_lines.append(
+                f"- **{g['id']}** — gold=3, no prediction\n"
+                f"  - text: \"{g['text']}\"\n"
+                f"  - error: {(p or {}).get('error')}\n"
             )
 
     if other_disagreements:
@@ -143,6 +179,8 @@ def main():
 
     print(f"[{suite['label']}] Accuracy: {accuracy:.1%} ({correct}/{n})")
     print(f"Critical misses: {len(critical_misses)}")
+    if unscored:
+        print(f"Unscored: {len(unscored)} ({len(unscored_tier3)} gold tier 3)")
     print(f"Wrote {metrics_report_path}")
     print(f"Wrote {review_queue_path}")
 

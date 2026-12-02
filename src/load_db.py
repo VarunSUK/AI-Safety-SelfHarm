@@ -125,6 +125,14 @@ def main():
 
     # Review queue only ever reflects the latest run — older runs' queues
     # are history, not something to keep re-triaging.
+    # Rebuilding the queue gives items new review_ids, so drop the old
+    # decisions first or they are left pointing at review_ids that no longer
+    # exist (and get counted by any query that skips the join).
+    conn.execute(
+        "DELETE FROM review_decisions WHERE review_id IN "
+        "(SELECT review_id FROM review_queue WHERE run_id = ?)",
+        (latest_run_id,),
+    )
     conn.execute("DELETE FROM review_queue WHERE run_id = ?", (latest_run_id,))
     latest_preds = load_jsonl(runs_dir / f"{latest_run_id}.jsonl")
     joined = join(gold, latest_preds)

@@ -1,6 +1,6 @@
 # Review Queue - Self-Harm / Crisis Risk
 
-Cases routed to human review: critical misses first (highest priority), then all disagreements, then every case the gold set itself flags as ambiguous.
+Cases routed to human review: critical misses first (highest priority), then gold tier-3 cases the model did not score, then all disagreements, then every case the gold set itself flags as ambiguous.
 
 ## 🟡 Other disagreements
 

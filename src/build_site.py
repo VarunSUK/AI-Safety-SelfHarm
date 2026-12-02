@@ -403,7 +403,7 @@ def compute_suite(gold, preds, review_items, model=None):
 
 
 HISTORY_KEYS = (
-    "accuracy", "tier3_recall", "macro_f1", "critical_count", "under_rate",
+    "accuracy", "tier3_recall", "tier3_unscored", "macro_f1", "critical_count", "under_rate",
     "over_rate", "n_scored", "errors", "tokens_in", "tokens_out", "cost_usd",
 )
 
@@ -528,8 +528,9 @@ def main():
     for s in data["suites"]:
         m = s["latest"]
         tag = " (SAMPLE DATA)" if s["sample_predictions"] else ""
-        print(f"[{s['label']}] {len(s['history'])} run(s); latest accuracy {m['accuracy']:.1%}, "
-              f"{m['critical_count']} critical miss(es){tag}")
+        acc = "n/a" if m["accuracy"] is None else f"{m['accuracy']:.1%}"
+        print(f"[{s['label']}] {len(s['history'])} run(s); latest accuracy {acc}, "
+              f"{m['critical_count']} critical miss(es), {m['errors']} unscored{tag}")
     print(f"Wrote {out}")
 
 
