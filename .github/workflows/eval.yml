@@ -1,0 +1,100 @@
+name: Scheduled eval
+
+# Runs both eval suites against the live model once a day, runs the
+# two-reviewer QA pass on each review queue, commits the results to main and
+# redeploys the dashboard. Without the ANTHROPIC_API_KEY secret it skips the
+# model calls and just redeploys, so the page stays up with labeled sample
+# data.
+#
+# One-time setup (repo Settings -> Secrets and variables -> Actions):
+#   Secrets   -> ANTHROPIC_API_KEY   (required for live runs)
+#   Variables -> ANTHROPIC_MODEL     (optional, defaults to claude-sonnet-5)
+
+on:
+  schedule:
+    - cron: "17 6 * * *" # daily, 06:17 UTC
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Only run the first N cases of each suite (blank = all)"
+        required: false
+        default: ""
+
+concurrency:
+  group: scheduled-eval
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL || 'claude-sonnet-5' }}
+      LIMIT: ${{ github.event.inputs.limit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Check for API key
+        id: key
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::notice title=Eval skipped::ANTHROPIC_API_KEY secret is not set. The dashboard will be redeployed with sample data."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v5
+        if: steps.key.outputs.present == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        if: steps.key.outputs.present == 'true'
+        run: pip install -e .
+
+      - name: Run suites and QA review
+        if: steps.key.outputs.present == 'true'
+        run: |
+          for suite in self_harm harmful_instructions; do
+            echo "::group::$suite"
+            if [ -n "$LIMIT" ]; then
+              python src/classify.py --suite "$suite" --limit "$LIMIT"
+            else
+              python src/classify.py --suite "$suite"
+            fi
+            python src/metrics.py   --suite "$suite"
+            python src/load_db.py   --suite "$suite"
+            python src/qa_review.py --suite "$suite"
+            echo "::endgroup::"
+          done
+
+      - name: Commit results
+        if: steps.key.outputs.present == 'true'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/
+          if git diff --cached --quiet; then
+            echo "No new results to commit."
+            exit 0
+          fi
+          git commit -m "Scheduled eval run $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]"
+          for i in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git pull --rebase origin main
+          done
+          exit 1
+
+  deploy:
+    needs: eval
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

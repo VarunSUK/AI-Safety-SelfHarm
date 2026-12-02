@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software or its datasets, please cite it as below."
+title: "AI Safety Evaluation Harness: self-harm and harmful-instruction classifier evals"
+type: software
+authors:
+  - given-names: Varun
+    alias: VarunSUK
+repository-code: "https://github.com/VarunSUK/AI-Safety-SelfHarm"
+url: "https://varunsuk.github.io/AI-Safety-SelfHarm/"
+license: MIT
+version: 0.1.0
+date-released: "2026-12-02"
+keywords:
+  - AI safety
+  - evaluation
+  - trust and safety
+  - self-harm
+  - content classification

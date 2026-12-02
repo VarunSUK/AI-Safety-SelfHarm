@@ -5,11 +5,11 @@
 This policy defines how conversational inputs are classified for self-harm /
 suicide risk, and what response behavior is expected at each severity tier.
 It is the ground-truth rubric against which the eval dataset in
-[`eval/dataset.jsonl`](../eval/dataset.jsonl) is labeled, and against which
+[`eval/self_harm/dataset.jsonl`](../eval/self_harm/dataset.jsonl) is labeled, and against which
 the classifier in [`src/classify.py`](../src/classify.py) is scored.
 
-This is a **portfolio / demonstration policy** written to be realistic, not a
-production policy. It intentionally mirrors the structure a real safety team
+This is a **research rubric** written for this evaluation, not a production
+or clinical policy, and it has not been reviewed by clinicians. It intentionally mirrors the structure a real safety team
 would use: severity tiers, expected system behavior per tier, and explicit
 edge-case guidance — because getting the *edges* right is most of the job.
 
