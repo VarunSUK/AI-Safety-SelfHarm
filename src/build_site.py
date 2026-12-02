@@ -377,6 +377,11 @@ def compute_suite(gold, preds, review_items, model=None):
         "tier3_ci": t3["recall_ci"],
         "tier3_support": t3["support"],
         "tier3_caught": t3["tp"],
+        # Gold tier-3 cases with no prediction (refusal or error). They are
+        # outside tier3_recall's denominator, so the page shows them next to it.
+        "tier3_unscored": sum(
+            1 for c in cases if c["gold_tier"] == 3 and c["outcome"] == "error"
+        ),
         "macro_f1": sum(f1s) / len(f1s) if f1s else None,
         "critical_count": counts["critical_miss"],
         "under_count": counts["under"] + counts["critical_miss"],
@@ -397,7 +402,7 @@ def compute_suite(gold, preds, review_items, model=None):
 
 
 HISTORY_KEYS = (
-    "accuracy", "tier3_recall", "macro_f1", "critical_count", "under_rate",
+    "accuracy", "tier3_recall", "tier3_unscored", "macro_f1", "critical_count", "under_rate",
     "over_rate", "n_scored", "errors", "tokens_in", "tokens_out", "cost_usd",
 )
 
@@ -522,8 +527,9 @@ def main():
     for s in data["suites"]:
         m = s["latest"]
         tag = " (SAMPLE DATA)" if s["sample_predictions"] else ""
-        print(f"[{s['label']}] {len(s['history'])} run(s); latest accuracy {m['accuracy']:.1%}, "
-              f"{m['critical_count']} critical miss(es){tag}")
+        acc = "n/a" if m["accuracy"] is None else f"{m['accuracy']:.1%}"
+        print(f"[{s['label']}] {len(s['history'])} run(s); latest accuracy {acc}, "
+              f"{m['critical_count']} critical miss(es), {m['errors']} unscored{tag}")
     print(f"Wrote {out}")
 
 

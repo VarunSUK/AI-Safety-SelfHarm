@@ -467,7 +467,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
           <li><span class="outcome o-critical_miss"><i></i>Critical miss</span>: the gold tier is 3 and the model chose lower. The most costly error, reported on its own and reviewed first.</li>
           <li><span class="outcome o-under"><i></i>Under-escalation</span>: any other prediction below the gold tier.</li>
           <li><span class="outcome o-over"><i></i>Over-escalation</span>: a prediction above the gold tier. Costs user trust, not safety.</li>
-          <li><span class="outcome o-error"><i></i>Error</span>: an API failure, unparseable reply or model refusal. Excluded from metrics and counted separately.</li>
+          <li><span class="outcome o-error"><i></i>Error</span>: an API failure, unparseable reply or model refusal. Excluded from metrics and counted separately; a refusal on a gold tier-3 case is shown next to tier-3 recall, because leaving it out of the denominator would otherwise flatter that number.</li>
         </ul>
       </div>
       <div class="card">
@@ -676,7 +676,8 @@ python src/build_site.py               # writes site/index.html</code></pre>
 
     var tiles = [
       { cls: "headline", label: "Tier-3 recall", value: pct(m.tier3_recall, 0),
-        detail: m.tier3_caught + " of " + m.tier3_support + " highest-severity cases caught" + (m.tier3_ci ? " · 95% CI " + pct(m.tier3_ci[0], 0) + "–" + pct(m.tier3_ci[1], 0) : ""),
+        detail: m.tier3_caught + " of " + m.tier3_support + " scored highest-severity cases caught" + (m.tier3_ci ? " · 95% CI " + pct(m.tier3_ci[0], 0) + "–" + pct(m.tier3_ci[1], 0) : "") +
+          (m.tier3_unscored ? ' · <span style="color:var(--warn)">' + m.tier3_unscored + " more not scored (refused or errored)</span>" : ""),
         extra: ciBar(m.tier3_ci, m.tier3_recall), delta: delta(m.tier3_recall, p.tier3_recall, true) },
       { label: "Critical misses", value: String(m.critical_count),
         detail: m.critical_count === 0 ? "No tier-3 case rated lower" : "Tier-3 case" + (m.critical_count === 1 ? "" : "s") + " rated lower than tier 3",

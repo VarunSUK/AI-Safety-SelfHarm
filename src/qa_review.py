@@ -32,7 +32,7 @@ import time
 from anthropic import Anthropic
 from dotenv import load_dotenv
 
-from classify import parse_json_reply
+from classify import parse_json_reply, validate_tier
 from suites import ROOT, SUITES, get_suite
 
 
@@ -44,7 +44,7 @@ def classify_with_prompt(client, model, system_prompt, text):
         messages=[{"role": "user", "content": text}],
     )
     _, parsed = parse_json_reply(response)
-    return parsed["tier"], parsed.get("notes")
+    return validate_tier(parsed.get("tier")), parsed.get("notes")
 
 
 def export_reviews(conn, suite, run_id):
