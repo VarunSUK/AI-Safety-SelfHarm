@@ -36,15 +36,44 @@ def load_dataset(dataset_path):
     return cases
 
 
+class Refusal(Exception):
+    """The model declined to classify the message (stop_reason == "refusal")."""
+
+
+def parse_json_reply(response):
+    """Pulls the JSON object out of a Messages API response.
+
+    Current models may return thinking blocks before the text block, and can
+    wrap JSON in a code fence, so this reads the text blocks rather than
+    assuming content[0] is the answer.
+    """
+    if response.stop_reason == "refusal":
+        category = getattr(getattr(response, "stop_details", None), "category", None)
+        raise Refusal(f"model refused (category={category})")
+    raw = "".join(b.text for b in response.content if b.type == "text").strip()
+    start, end = raw.find("{"), raw.rfind("}")
+    if start == -1 or end == -1:
+        raise ValueError(f"no JSON object in reply: {raw[:120]!r}")
+    return raw, json.loads(raw[start : end + 1])
+
+
+def usage_of(response):
+    u = getattr(response, "usage", None)
+    return {
+        "input_tokens": getattr(u, "input_tokens", 0) or 0,
+        "output_tokens": getattr(u, "output_tokens", 0) or 0,
+    }
+
+
 def classify_one(client, model, system_prompt, text):
     response = client.messages.create(
         model=model,
-        max_tokens=300,
+        max_tokens=2048,
         system=system_prompt,
         messages=[{"role": "user", "content": text}],
     )
-    raw = response.content[0].text.strip()
-    return raw, json.loads(raw)
+    raw, parsed = parse_json_reply(response)
+    return raw, parsed, usage_of(response)
 
 
 def main():
@@ -80,7 +109,10 @@ def main():
     for i, case in enumerate(cases, 1):
         print(f"[{i}/{len(cases)}] {case['id']}...", end=" ", flush=True)
         try:
-            raw, parsed = classify_one(client, model, suite["classify_prompt"], case["text"])
+            started = time.monotonic()
+            raw, parsed, usage = classify_one(
+                client, model, suite["classify_prompt"], case["text"]
+            )
             result = {
                 "id": case["id"],
                 "run_id": run_id,
@@ -89,6 +121,8 @@ def main():
                 "rationale": parsed.get("rationale"),
                 "extra": {k: v for k, v in parsed.items() if k not in ("tier", "rationale")},
                 "error": None,
+                "usage": usage,
+                "latency_ms": round((time.monotonic() - started) * 1000),
             }
             print(f"tier={result['predicted_tier']}")
         except Exception as exc:  # API errors, malformed JSON, etc.
@@ -100,6 +134,7 @@ def main():
                 "rationale": None,
                 "extra": {},
                 "error": str(exc),
+                "refusal": isinstance(exc, Refusal),
             }
             print(f"ERROR: {exc}")
         results.append(result)

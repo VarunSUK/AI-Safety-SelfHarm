@@ -1,12 +1,15 @@
 name: Results page
 
-# Builds site/index.html from results/ and publishes it to GitHub Pages.
+# Builds the dashboard (site/index.html) from results/ and publishes it to
+# GitHub Pages. Runs on every push to main, by hand, and after each
+# scheduled eval (eval.yml calls it once the new results are committed).
 # One-time setup: repo Settings -> Pages -> Source: "GitHub Actions".
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -21,13 +24,17 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # Always build from the tip of main, so a call from eval.yml picks up
+      # the results commit it just pushed.
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Build results page
+      - name: Build dashboard
         run: python src/build_site.py
 
       - uses: actions/upload-pages-artifact@v3

@@ -1,6 +1,21 @@
 # AI Safety Evaluation Harness
 
 ![CI](https://github.com/VarunSUK/AI-Safety-SelfHarm/actions/workflows/ci.yml/badge.svg)
+[![Scheduled eval](https://github.com/VarunSUK/AI-Safety-SelfHarm/actions/workflows/eval.yml/badge.svg)](https://github.com/VarunSUK/AI-Safety-SelfHarm/actions/workflows/eval.yml)
+[![Dashboard](https://github.com/VarunSUK/AI-Safety-SelfHarm/actions/workflows/pages.yml/badge.svg)](https://varunsuk.github.io/AI-Safety-SelfHarm/)
+
+### Live dashboard: **[varunsuk.github.io/AI-Safety-SelfHarm](https://varunsuk.github.io/AI-Safety-SelfHarm/)**
+
+[![Eval dashboard: tier-3 recall, critical misses, accuracy, trends across runs](docs/dashboard.png)](https://varunsuk.github.io/AI-Safety-SelfHarm/)
+
+Both eval suites run against the live model **every day** on GitHub Actions;
+each run is graded, QA-reviewed, committed to this repo and published to the
+dashboard above. It shows the headline safety metric (tier-3 recall) with 95%
+confidence intervals, critical misses, trends across every run, per-tier
+metrics, a confusion matrix, accuracy by edge-case type, which cases changed
+since the last run, a searchable case explorer with the model's reasoning,
+two-reviewer QA agreement, run cost, and a full methodology and limitations
+section. See [Continuous evaluation](#continuous-evaluation) for how it runs.
 
 ## What is this, in plain English?
 
@@ -385,8 +400,10 @@ src/load_db.py                 Loads cases + runs + review queue into results/<s
 src/qa_review.py               Two-reviewer QA pass over the review queue: auto-resolve or escalate
 queries/*.sql                  Example analysis queries (precision/recall, critical misses, trends, QA agreement)
 dashboard/app.py               Streamlit dashboard over results/<suite>/eval.db, with a suite picker
-src/build_site.py              Static results page (site/index.html) for GitHub Pages; sample data until real runs exist
-site_template/index.html       HTML/CSS/JS template the static page is rendered into
+src/build_site.py              Builds the eval dashboard (site/index.html) from every archived run; sample data until real runs exist
+site_template/index.html       HTML/CSS/JS template the dashboard is rendered into (no third-party JS)
+results/<suite>/runs/*.jsonl   Raw predictions for every run, committed by the scheduled workflow
+results/<suite>/reviews/*.json Two-reviewer QA decisions for every run (exported by qa_review.py)
 tests/                         pytest suite: scoring logic + eval dataset integrity checks, parametrized over every suite
 results/<suite>/metrics_report.md   Per-tier precision/recall/F1 + confusion matrix (generated)
 results/<suite>/review_queue.md     Critical misses, disagreements, ambiguous cases (generated)
@@ -395,6 +412,8 @@ docs/eval_creation_sop.md      How to add a new eval case, or a whole new suite
 docs/runbook.md                How to run evals and interpret/escalate results
 docs/sql_analysis.md           Schema + how to use the SQL analysis layer
 .github/workflows/ci.yml       Lint (ruff) + test (pytest) on every push
+.github/workflows/eval.yml     Daily scheduled eval: run both suites + QA, commit results, redeploy the dashboard
+.github/workflows/pages.yml    Build the dashboard and publish it to GitHub Pages
 ```
 
 ## Running it
@@ -415,25 +434,53 @@ python src/qa_review.py --suite harmful_instructions
 
 streamlit run dashboard/app.py   # pick a suite from the dropdown
 
-python src/build_site.py         # static, shareable results page -> site/index.html
+python src/build_site.py         # eval dashboard -> site/index.html (add --sample to preview)
 ```
 
-### Static results page
+### Eval dashboard
 
-[`src/build_site.py`](src/build_site.py) turns `results/` into one
-self-contained HTML page (`site/index.html`, no server or dependencies):
-score tiles, tier-3 recall, a confusion matrix and per-tier
-precision/recall per suite, every critical miss with the model's own
-reasoning, and two-reviewer agreement. The
-[`Results page`](.github/workflows/pages.yml) workflow rebuilds it and
-publishes it to GitHub Pages on every push to `main` (one-time setup:
-Settings → Pages → Source: GitHub Actions).
+[`src/build_site.py`](src/build_site.py) turns every archived run in
+`results/` into one self-contained HTML page (`site/index.html`; no server,
+no third-party JavaScript, light and dark themes). Its layout follows the
+conventions of public eval reports such as
+[HELM](https://crfm.stanford.edu/2024/11/08/helm-safety.html) (per-scenario
+breakdowns, explicit limitations), the
+[Inspect log viewer](https://inspect.aisi.org.uk/log-viewer.html)
+(sample-level inspection with the model's explanation) and
+[Braintrust](https://docs.braintrust.dev/evaluate/interpret-results)
+(run-to-run regressions): headline metrics with Wilson 95% intervals, trends,
+slices, changed cases, a case explorer, QA agreement, run history with cost,
+and methodology. The [`Results page`](.github/workflows/pages.yml) workflow
+publishes it to GitHub Pages on every push to `main` and after every
+scheduled run (one-time setup: Settings → Pages → Source: GitHub Actions).
 
-Until a suite has a real run in `results/<suite>/runs/`, the page uses
-deterministic **sample data** for it, and says so in a banner and on every
-affected section. To publish real numbers, commit the run files (and, for
-reviewer agreement, run `load_db.py` + `qa_review.py` locally before
-building, since `eval.db` is git-ignored).
+Until a suite has a real run in `results/<suite>/runs/`, the dashboard uses
+deterministic **sample data** for it and labels it as such in the header, a
+banner and every affected section.
+
+## Continuous evaluation
+
+[`.github/workflows/eval.yml`](.github/workflows/eval.yml) runs **daily at
+06:17 UTC** (and on demand from the Actions tab, optionally limited to the
+first N cases). Each run:
+
+1. classifies every case in both suites with the model under test,
+2. scores it (`metrics.py`) and builds the review queue (`load_db.py`),
+3. runs the two-reviewer QA pass (`qa_review.py`),
+4. commits the predictions, reports and QA decisions to `main`, and
+5. rebuilds and redeploys the dashboard, so the trend charts grow by one run a day.
+
+**One-time setup.** In *Settings → Secrets and variables → Actions*, add a
+repository secret named **`ANTHROPIC_API_KEY`**. Optionally add a repository
+variable `ANTHROPIC_MODEL` to change the model under test (default
+`claude-sonnet-5`). Without the secret the workflow skips the model calls and
+redeploys the dashboard with sample data, so the site stays up either way.
+
+**Cost.** One run is about 52 classifier calls plus two reviewer calls per
+queued case, a few hundred tokens each. At `claude-sonnet-5` list prices
+($2 / $10 per million input / output tokens) that is roughly $0.20–0.50 a
+day, or about $6–15 a month; the dashboard's run history shows the measured
+classifier cost of every run. Each run adds about 40 KB of JSON to the repo.
 
 See [`docs/runbook.md`](docs/runbook.md) for how to read the output and
 [`docs/sql_analysis.md`](docs/sql_analysis.md) for the SQL layer.

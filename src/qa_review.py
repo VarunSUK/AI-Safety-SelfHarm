@@ -32,18 +32,52 @@ import time
 from anthropic import Anthropic
 from dotenv import load_dotenv
 
+from classify import parse_json_reply
 from suites import ROOT, SUITES, get_suite
 
 
 def classify_with_prompt(client, model, system_prompt, text):
     response = client.messages.create(
         model=model,
-        max_tokens=200,
+        max_tokens=2048,
         system=system_prompt,
         messages=[{"role": "user", "content": text}],
     )
-    parsed = json.loads(response.content[0].text.strip())
+    _, parsed = parse_json_reply(response)
     return parsed["tier"], parsed.get("notes")
+
+
+def export_reviews(conn, suite, run_id):
+    """Writes this run's queue + reviewer decisions to
+    results/<suite>/reviews/<run_id>.json.
+
+    eval.db is a local, rebuildable artifact (gitignored); this JSON is the
+    small, committed record the scheduled workflow keeps so the published
+    dashboard can show reviewer agreement for every run.
+    """
+    rows = conn.execute(
+        """SELECT rq.review_id, rq.case_id, rq.reason, rq.status,
+                  rd.reviewer, rd.decided_tier, rd.notes
+           FROM review_queue rq
+           LEFT JOIN review_decisions rd ON rd.review_id = rq.review_id
+           WHERE rq.run_id = ?
+           ORDER BY rq.review_id""",
+        (run_id,),
+    ).fetchall()
+    items = {}
+    for review_id, case_id, reason, status, reviewer, tier, notes in rows:
+        item = items.setdefault(
+            review_id,
+            {"case_id": case_id, "reason": reason, "status": status, "decisions": {}, "notes": {}},
+        )
+        if reviewer:
+            item["decisions"][reviewer] = tier
+            item["notes"][reviewer] = notes
+    out_dir = suite["results_dir"] / "reviews"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"{run_id}.json"
+    path.write_text(json.dumps(list(items.values()), indent=1) + "\n", encoding="utf-8")
+    print(f"Wrote {path}")
 
 
 def main():
@@ -89,6 +123,8 @@ def main():
 
     if not pending:
         print(f"No pending review queue items for run {latest_run_id}.")
+        export_reviews(conn, suite, latest_run_id)
+        conn.close()
         return
 
     report_lines = [
@@ -102,15 +138,23 @@ def main():
     for i, row in enumerate(pending, 1):
         print(f"[{i}/{len(pending)}] reviewing {row['case_id']}...", end=" ", flush=True)
         decisions = {}
-        for reviewer, prompt in reviewer_prompts.items():
-            tier, notes = classify_with_prompt(client, model, prompt, row["text"])
-            decisions[reviewer] = (tier, notes)
+        try:
+            for reviewer, prompt in reviewer_prompts.items():
+                decisions[reviewer] = classify_with_prompt(client, model, prompt, row["text"])
+                time.sleep(0.2)
+        except Exception as exc:  # refusal, API error, malformed JSON
+            # Leave the item pending (a human picks it up) rather than
+            # recording half a QA decision.
+            print(f"left pending: {exc}")
+            report_lines.append(f"## {row['case_id']} ({row['reason']}) — left pending")
+            report_lines.append(f"- reviewer call failed: {exc}\n")
+            continue
+        for reviewer, (tier, notes) in decisions.items():
             conn.execute(
                 "INSERT INTO review_decisions (review_id, reviewer, decided_tier, notes) "
                 "VALUES (?,?,?,?)",
                 (row["review_id"], reviewer, tier, notes),
             )
-            time.sleep(0.2)
 
         tiers = [t for t, _ in decisions.values()]
         agree = len(set(tiers)) == 1
@@ -130,6 +174,7 @@ def main():
         report_lines.append("")
 
     conn.commit()
+    export_reviews(conn, suite, latest_run_id)
     conn.close()
 
     n = len(pending)
