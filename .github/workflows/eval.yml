@@ -6,9 +6,15 @@ name: Scheduled eval
 # model calls and just redeploys, so the page stays up with labeled sample
 # data.
 #
+# Cost: every model call goes through the Message Batches API (EVAL_BATCH=1),
+# which bills at 50% of list price, and QA reviewer decisions for unchanged
+# cases are reused from results/<suite>/qa_cache.json. Results are identical
+# to synchronous calls; a batch usually finishes in minutes (max 24 h).
+#
 # One-time setup (repo Settings -> Secrets and variables -> Actions):
-#   Secrets   -> ANTHROPIC_API_KEY   (required for live runs)
-#   Variables -> ANTHROPIC_MODEL     (optional, defaults to claude-sonnet-5)
+#   Secrets   -> ANTHROPIC_API_KEY    (required for live runs)
+#   Variables -> ANTHROPIC_MODEL      (optional, model under test; default claude-sonnet-5)
+#   Variables -> ANTHROPIC_QA_MODEL   (optional, QA reviewer model; default = ANTHROPIC_MODEL)
 
 on:
   schedule:
@@ -27,12 +33,15 @@ concurrency:
 jobs:
   eval:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 240
     permissions:
       contents: write
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL || 'claude-sonnet-5' }}
+      ANTHROPIC_QA_MODEL: ${{ vars.ANTHROPIC_QA_MODEL }}
+      EVAL_BATCH: "1"
+      EVAL_BATCH_MAX_WAIT: "3000" # seconds per batch; 4 batches fit the job timeout
       LIMIT: ${{ github.event.inputs.limit }}
     steps:
       - uses: actions/checkout@v4

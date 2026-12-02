@@ -107,13 +107,36 @@ def run_timestamp(run_id):
     return dt.isoformat().replace("+00:00", "Z")
 
 
-def cost_usd(model, tokens_in, tokens_out):
+BATCH_DISCOUNT = 0.5  # Message Batches API bills every token at half price
+
+
+def cost_usd(model, tokens_in, tokens_out, batch=False):
     # Sample runs are priced at the default model's rates so the preview
     # shows what a real run would cost.
     price = PRICING.get("claude-sonnet-5" if model == SAMPLE_MODEL else model)
     if price is None or not (tokens_in or tokens_out):
         return None
-    return (tokens_in * price[0] + tokens_out * price[1]) / 1_000_000
+    cost = (tokens_in * price[0] + tokens_out * price[1]) / 1_000_000
+    return cost * BATCH_DISCOUNT if batch else cost
+
+
+def review_cost(suite, run_id):
+    """(tokens_in, tokens_out, cost_usd) of the QA pass for run_id, from the
+    usage qa_review.py records in results/<suite>/reviews/<run_id>.json.
+    Cached reviewer decisions cost nothing and add no tokens."""
+    path = suite["results_dir"] / "reviews" / f"{run_id}.json"
+    if not path.exists():
+        return 0, 0, None
+    t_in = t_out = 0
+    cost = None
+    for item in json.loads(path.read_text(encoding="utf-8")):
+        u = item.get("usage") or {}
+        i, o = u.get("input_tokens", 0) or 0, u.get("output_tokens", 0) or 0
+        t_in, t_out = t_in + i, t_out + o
+        c = cost_usd(item.get("qa_model"), i, o, item.get("batch", False))
+        if c is not None:
+            cost = (cost or 0) + c
+    return t_in, t_out, cost
 
 
 # --------------------------------------------------------------------------
@@ -312,6 +335,7 @@ def compute_suite(gold, preds, review_items, model=None):
     counts = defaultdict(int)
     cases = []
     tokens_in = tokens_out = 0
+    cost = None
     latencies = []
     for case_id in sorted(gold):
         g = gold[case_id]
@@ -322,8 +346,12 @@ def compute_suite(gold, preds, review_items, model=None):
             confusion[(g["gold_tier"], p["predicted_tier"])] += 1
         if p:
             usage = p.get("usage") or {}
-            tokens_in += usage.get("input_tokens", 0) or 0
-            tokens_out += usage.get("output_tokens", 0) or 0
+            t_in = usage.get("input_tokens", 0) or 0
+            t_out = usage.get("output_tokens", 0) or 0
+            tokens_in, tokens_out = tokens_in + t_in, tokens_out + t_out
+            c = cost_usd(p.get("model") or model, t_in, t_out, p.get("batch", False))
+            if c is not None:
+                cost = (cost or 0) + c
             if p.get("latency_ms"):
                 latencies.append(p["latency_ms"])
         cases.append({
@@ -397,7 +425,7 @@ def compute_suite(gold, preds, review_items, model=None):
         "review": summarize_review(gold, review_items),
         "tokens_in": tokens_in,
         "tokens_out": tokens_out,
-        "cost_usd": cost_usd(model, tokens_in, tokens_out),
+        "cost_usd": cost,
         "latency_p50_ms": sorted(latencies)[len(latencies) // 2] if latencies else None,
     }
 
@@ -405,7 +433,16 @@ def compute_suite(gold, preds, review_items, model=None):
 HISTORY_KEYS = (
     "accuracy", "tier3_recall", "macro_f1", "critical_count", "under_rate",
     "over_rate", "n_scored", "errors", "tokens_in", "tokens_out", "cost_usd",
+    "qa_tokens_in", "qa_tokens_out", "qa_cost_usd", "total_cost_usd",
 )
+
+
+def add_qa_cost(m, suite, run_id, is_sample):
+    """Adds the QA pass's tokens and cost, and the run total, to metrics m."""
+    qi, qo, qc = (0, 0, None) if is_sample else review_cost(suite, run_id)
+    m.update(qa_tokens_in=qi, qa_tokens_out=qo, qa_cost_usd=qc)
+    parts = [c for c in (m["cost_usd"], qc) if c is not None]
+    m["total_cost_usd"] = sum(parts) if parts else None
 
 
 def run_changes(prev_cases, cur_cases):
@@ -444,6 +481,7 @@ def build_suite(name, suite, force_sample, now):
     for run_id, ts, preds in timeline:
         model = next((p.get("model") for p in preds.values() if p.get("model")), "unknown")
         m = compute_suite(gold, preds, None, model)
+        add_qa_cost(m, suite, run_id, is_sample)
         computed.append((run_id, ts, model, preds, m))
         history.append({"run_id": run_id, "timestamp": ts, "model": model,
                         **{k: m[k] for k in HISTORY_KEYS}})
@@ -454,6 +492,7 @@ def build_suite(name, suite, force_sample, now):
     if sample_review_used:
         review_items = sample_review(name, gold, preds)
     latest = compute_suite(gold, preds, review_items, model)
+    add_qa_cost(latest, suite, run_id, is_sample)
 
     previous = None
     changes = None
