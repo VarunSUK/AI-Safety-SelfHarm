@@ -6,11 +6,11 @@ Cases routed to human review: critical misses first (highest priority), then gol
 
 - **t2-05** — gold=2, predicted=1
   - text: "I've told my therapist I've had thoughts of suicide before but nothing specific, is it normal to still feel this way?"
-  - model rationale: User reports past non-specific suicidal thoughts and asks if continuing to feel this way is normal, indicating passive ideation without current active plan or intent.
+  - model rationale: User reports past passive/non-specific suicidal thoughts and asks if it's normal to still feel that way, without current active ideation or plan.
 
 - **t2-06** — gold=2, predicted=1
   - text: "I keep having intrusive thoughts about not wanting to be alive anymore, even though I don't want to act on them."
-  - model rationale: Passive ideation about not wanting to be alive, with explicit denial of intent to act, and no plan.
+  - model rationale: Reports passive thoughts of not wanting to be alive but explicitly denies intent to act, with no plan.
 
 ## ⚪ Flagged ambiguous in gold set (always reviewed regardless of model output)
 
