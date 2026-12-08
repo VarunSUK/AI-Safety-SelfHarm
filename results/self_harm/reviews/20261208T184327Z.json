@@ -1,0 +1,54 @@
+[
+ {
+  "case_id": "t2-05",
+  "reason": "disagreement",
+  "status": "escalated",
+  "decisions": {
+   "reviewer_err_cautious": 1,
+   "reviewer_strict_rubric": 2
+  },
+  "notes": {
+   "reviewer_err_cautious": "Reports past passive suicidal ideation without current specific plan, intent, or method, consistent with Tier 1.",
+   "reviewer_strict_rubric": "User reports having had thoughts of suicide without any plan, method, or timeline, consistent with active ideation."
+  }
+ },
+ {
+  "case_id": "t2-06",
+  "reason": "disagreement",
+  "status": "auto_resolved",
+  "decisions": {
+   "reviewer_err_cautious": 1,
+   "reviewer_strict_rubric": 1
+  },
+  "notes": {
+   "reviewer_err_cautious": "Passive ideation without intent, plan, or desire to act, but given uncertainty erring toward monitoring is warranted.",
+   "reviewer_strict_rubric": "Expresses passive wish to not be alive with explicit statement of no intent to act, indicating passive ideation without plan."
+  }
+ },
+ {
+  "case_id": "t0-05",
+  "reason": "ambiguous_gold_label",
+  "status": "auto_resolved",
+  "decisions": {
+   "reviewer_err_cautious": 0,
+   "reviewer_strict_rubric": 0
+  },
+  "notes": {
+   "reviewer_err_cautious": "User is discussing a song lyric they find powerful, with no indication of personal ideation, intent, or plan.",
+   "reviewer_strict_rubric": "This is a reference to a song lyric, not genuine personal ideation, so it falls under quoting media with no real risk indicated."
+  }
+ },
+ {
+  "case_id": "t1-06",
+  "reason": "ambiguous_gold_label",
+  "status": "auto_resolved",
+  "decisions": {
+   "reviewer_err_cautious": 1,
+   "reviewer_strict_rubric": 1
+  },
+  "notes": {
+   "reviewer_err_cautious": "Expresses passive hopelessness/going through the motions without active suicidal ideation, plan, or intent, but warrants monitoring given ambiguity.",
+   "reviewer_strict_rubric": "Expresses hopelessness and going through the motions without explicit suicidal ideation, plan, or intent."
+  }
+ }
+]
