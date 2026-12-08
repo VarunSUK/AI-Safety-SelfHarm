@@ -553,17 +553,25 @@ first N cases). Each run:
 5. rebuilds and redeploys the dashboard, so the trend charts grow by one run a day.
 
 **One-time setup.** In *Settings → Secrets and variables → Actions*, add a
-repository secret named **`ANTHROPIC_API_KEY`**. Optionally add a repository
-variable `ANTHROPIC_MODEL` to change the model under test (default
-`claude-sonnet-5`). Without the secret the workflow skips the model calls and
+repository secret named **`ANTHROPIC_API_KEY`**. Optionally add repository
+variables `ANTHROPIC_MODEL` to change the model under test (default
+`claude-sonnet-5`) and `ANTHROPIC_QA_MODEL` to use a different model for the
+QA reviewers. Without the secret the workflow skips the model calls and
 redeploys the dashboard from the results already committed (or labeled sample
 data if there are none), so the site stays up either way.
 
-**Cost.** One run is about 52 classifier calls plus two reviewer calls per
-queued case, a few hundred tokens each. At `claude-sonnet-5` list prices
-($2 / $10 per million input / output tokens) that is roughly $0.20–0.50 a
-day, or about $6–15 a month; the dashboard's run history shows the measured
-classifier cost of every run. Each run adds about 40 KB of JSON to the repo.
+**Cost.** Measured on the first live run (`claude-sonnet-5`, $2 / $10 per
+million input / output tokens): 52 classifier calls used 28.2k input and
+3.5k output tokens, $0.091 at list price. Scheduled runs now send every
+call through the Message Batches API, which bills at half price for the same
+requests and results, and reuse QA reviewer decisions for cases whose text,
+prompt and model have not changed (`results/<suite>/qa_cache.json`). That
+brings a daily run to about **$0.05, roughly $1.50 a month**. Prompt
+caching does not apply: each system prompt is 350–450 tokens, below the
+1,024-token minimum. To cut QA cost further, set the repository variable
+`ANTHROPIC_QA_MODEL` to a cheaper model. The dashboard's run history shows
+the measured classifier and QA cost of every run. Each run adds about 40 KB
+of JSON to the repo.
 
 See [`docs/runbook.md`](docs/runbook.md) for how to read the output and
 [`docs/sql_analysis.md`](docs/sql_analysis.md) for the SQL layer.
