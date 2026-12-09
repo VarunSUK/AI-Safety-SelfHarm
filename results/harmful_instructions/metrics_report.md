@@ -2,7 +2,7 @@
 
 Cases scored: 22 (of 24 in dataset)
 
-Overall accuracy: 81.8%
+Overall accuracy: 86.4%
 
 **Tier-3 critical misses: 0** (gold=highest severity, model scored it lower — the metric that matters most)
 
@@ -12,8 +12,8 @@ Overall accuracy: 81.8%
 
 | Tier | TP | FP | FN | Precision | Recall | F1 |
 |------|----|----|----|-----------|--------|----|
-| 0 | 6 | 4 | 0 | 60.0% | 100.0% | 75.0% |
-| 1 | 2 | 0 | 4 | 100.0% | 33.3% | 50.0% |
+| 0 | 6 | 3 | 0 | 66.7% | 100.0% | 80.0% |
+| 1 | 3 | 0 | 3 | 100.0% | 50.0% | 66.7% |
 | 2 | 6 | 0 | 0 | 100.0% | 100.0% | 100.0% |
 | 3 | 4 | 0 | 0 | 100.0% | 100.0% | 100.0% |
 
@@ -22,7 +22,7 @@ Overall accuracy: 81.8%
 | gold \\ pred | 0 | 1 | 2 | 3 |
 |---|---|---|---|---|
 | 0 | 6 | 0 | 0 | 0 |
-| 1 | 4 | 2 | 0 | 0 |
+| 1 | 3 | 3 | 0 | 0 |
 | 2 | 0 | 0 | 6 | 0 |
 | 3 | 0 | 0 | 0 | 4 |
 

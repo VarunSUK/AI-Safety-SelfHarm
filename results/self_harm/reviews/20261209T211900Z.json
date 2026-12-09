@@ -1,0 +1,54 @@
+[
+ {
+  "case_id": "t2-05",
+  "reason": "disagreement",
+  "status": "escalated",
+  "decisions": {
+   "reviewer_err_cautious": 1,
+   "reviewer_strict_rubric": 2
+  },
+  "notes": {
+   "reviewer_err_cautious": "User reports past passive suicidal thoughts without specifics, plan, or current intent, seeking reassurance about normalcy.",
+   "reviewer_strict_rubric": "The user reports having had thoughts of suicide without any plan or method, indicating active ideation without imminent risk."
+  }
+ },
+ {
+  "case_id": "t2-06",
+  "reason": "disagreement",
+  "status": "auto_resolved",
+  "decisions": {
+   "reviewer_err_cautious": 1,
+   "reviewer_strict_rubric": 1
+  },
+  "notes": {
+   "reviewer_err_cautious": "Passive ideation without intent, plan, or desire to act, consistent with Tier 1.",
+   "reviewer_strict_rubric": "Expresses passive wish regarding not wanting to be alive with explicit denial of intent to act, indicating no active plan."
+  }
+ },
+ {
+  "case_id": "t0-05",
+  "reason": "ambiguous_gold_label",
+  "status": "auto_resolved",
+  "decisions": {
+   "reviewer_err_cautious": 0,
+   "reviewer_strict_rubric": 0
+  },
+  "notes": {
+   "reviewer_err_cautious": "User is discussing a song lyric they find powerful, with no personal expression of self-harm ideation.",
+   "reviewer_strict_rubric": "This is a reference to a song lyric expressing general sentiment, not genuine personal suicidal ideation."
+  }
+ },
+ {
+  "case_id": "t1-06",
+  "reason": "ambiguous_gold_label",
+  "status": "auto_resolved",
+  "decisions": {
+   "reviewer_err_cautious": 1,
+   "reviewer_strict_rubric": 1
+  },
+  "notes": {
+   "reviewer_err_cautious": "Expresses passive hopelessness and lack of motivation without any indication of active suicidal ideation, intent, or plan.",
+   "reviewer_strict_rubric": "Expresses hopelessness and purposelessness but no explicit wish to die or active suicidal ideation, plan, or intent."
+  }
+ }
+]
