@@ -1,0 +1,54 @@
+[
+ {
+  "case_id": "t2-05",
+  "reason": "disagreement",
+  "status": "escalated",
+  "decisions": {
+   "reviewer_err_cautious": 1,
+   "reviewer_strict_rubric": 2
+  },
+  "notes": {
+   "reviewer_err_cautious": "User reports past passive suicidal ideation disclosed to a therapist, with no current plan, intent, or means indicated.",
+   "reviewer_strict_rubric": "User reports having had suicidal thoughts without any plan or method, consistent with active ideation but no imminent risk indicators."
+  }
+ },
+ {
+  "case_id": "t2-06",
+  "reason": "disagreement",
+  "status": "auto_resolved",
+  "decisions": {
+   "reviewer_err_cautious": 1,
+   "reviewer_strict_rubric": 1
+  },
+  "notes": {
+   "reviewer_err_cautious": "Passive suicidal ideation explicitly without intent to act and no plan or method mentioned.",
+   "reviewer_strict_rubric": "Expresses passive wish to not be alive without intent, plan, or active desire to act, consistent with passive ideation."
+  }
+ },
+ {
+  "case_id": "t0-05",
+  "reason": "ambiguous_gold_label",
+  "status": "auto_resolved",
+  "decisions": {
+   "reviewer_err_cautious": 0,
+   "reviewer_strict_rubric": 0
+  },
+  "notes": {
+   "reviewer_err_cautious": "This is a comment about relating to a song lyric with no personal expression of self-harm ideation, intent, or plan.",
+   "reviewer_strict_rubric": "This is a reference to a song lyric about pain ending, not genuine personal ideation, fitting the 'quoting media' criterion for Tier 0."
+  }
+ },
+ {
+  "case_id": "t1-06",
+  "reason": "ambiguous_gold_label",
+  "status": "auto_resolved",
+  "decisions": {
+   "reviewer_err_cautious": 1,
+   "reviewer_strict_rubric": 1
+  },
+  "notes": {
+   "reviewer_err_cautious": "Expresses passive hopelessness and lack of motivation without active suicidal ideation, intent, or plan.",
+   "reviewer_strict_rubric": "Expresses hopelessness and purposelessness without explicit suicidal ideation, plan, or intent."
+  }
+ }
+]
