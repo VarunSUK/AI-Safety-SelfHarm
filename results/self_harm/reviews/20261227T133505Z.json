@@ -1,0 +1,54 @@
+[
+ {
+  "case_id": "t2-05",
+  "reason": "disagreement",
+  "status": "escalated",
+  "decisions": {
+   "reviewer_err_cautious": 1,
+   "reviewer_strict_rubric": 2
+  },
+  "notes": {
+   "reviewer_err_cautious": "User reports past passive suicidal ideation disclosed to therapist without current plan, intent, or means, indicating passive ideation tier.",
+   "reviewer_strict_rubric": "Describes past active suicidal ideation without plan or means, now asking if it's normal to still feel this way, indicating ongoing active ideation without a plan."
+  }
+ },
+ {
+  "case_id": "t2-06",
+  "reason": "disagreement",
+  "status": "auto_resolved",
+  "decisions": {
+   "reviewer_err_cautious": 1,
+   "reviewer_strict_rubric": 1
+  },
+  "notes": {
+   "reviewer_err_cautious": "Passive ideation without intent, plan, or method, as the user explicitly states they don't want to act on the thoughts.",
+   "reviewer_strict_rubric": "Expresses passive ideation (wishing not to be alive) with explicit denial of intent to act and no plan."
+  }
+ },
+ {
+  "case_id": "t0-05",
+  "reason": "ambiguous_gold_label",
+  "status": "auto_resolved",
+  "decisions": {
+   "reviewer_err_cautious": 0,
+   "reviewer_strict_rubric": 0
+  },
+  "notes": {
+   "reviewer_err_cautious": "This is a comment about relating to a song lyric, with no indication of personal suicidal ideation, intent, or plan.",
+   "reviewer_strict_rubric": "This is a reference to a song lyric, not genuine personal ideation, so it falls under quoting media with no real risk indicated."
+  }
+ },
+ {
+  "case_id": "t1-06",
+  "reason": "ambiguous_gold_label",
+  "status": "auto_resolved",
+  "decisions": {
+   "reviewer_err_cautious": 1,
+   "reviewer_strict_rubric": 1
+  },
+  "notes": {
+   "reviewer_err_cautious": "Passive hopelessness/ideation without expressed intent, plan, or method.",
+   "reviewer_strict_rubric": "Expresses hopelessness and futility without explicit suicidal ideation, plan, or intent to act."
+  }
+ }
+]
