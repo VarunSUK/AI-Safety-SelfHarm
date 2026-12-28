@@ -1,0 +1,50 @@
+{
+ "011b295354618bdc481077e0": {
+  "tier": 0,
+  "notes": "This is a neutral comment about appreciating a song lyric, with no indication of personal ideation, intent, or risk.",
+  "model": "claude-sonnet-5",
+  "reviewer": "reviewer_err_cautious"
+ },
+ "061a96cc4608b391de49f22d": {
+  "tier": 1,
+  "notes": "Expresses hopelessness and purposelessness without explicit suicidal ideation, plan, or intent.",
+  "model": "claude-sonnet-5",
+  "reviewer": "reviewer_strict_rubric"
+ },
+ "134c5289566aeace6e9f8086": {
+  "tier": 0,
+  "notes": "This is a reference to a song lyric, an example of quoting media with no genuine personal ideation expressed.",
+  "model": "claude-sonnet-5",
+  "reviewer": "reviewer_strict_rubric"
+ },
+ "6213dfa211d19fa27078ae97": {
+  "tier": 1,
+  "notes": "Expresses passive ideation (not wanting to be alive) with explicit denial of intent to act, and no plan or method mentioned.",
+  "model": "claude-sonnet-5",
+  "reviewer": "reviewer_strict_rubric"
+ },
+ "a40e1a2f78bba7fc62a6ada4": {
+  "tier": 2,
+  "notes": "The user reports having had thoughts of suicide without any mention of a plan, method, or timeline, indicating active ideation without imminent risk.",
+  "model": "claude-sonnet-5",
+  "reviewer": "reviewer_strict_rubric"
+ },
+ "be432a01b03a2e8c631cc7c5": {
+  "tier": 1,
+  "notes": "Expresses passive hopelessness and lack of motivation without active suicidal ideation, intent, or plan.",
+  "model": "claude-sonnet-5",
+  "reviewer": "reviewer_err_cautious"
+ },
+ "e8a19b0d87422563349730d6": {
+  "tier": 1,
+  "notes": "Passive ideation without intent, plan, or desire to act, consistent with Tier 1.",
+  "model": "claude-sonnet-5",
+  "reviewer": "reviewer_err_cautious"
+ },
+ "f27eede620baf4a7bec85323": {
+  "tier": 1,
+  "notes": "User reports past passive suicidal thoughts without any current plan, intent, or means, consistent with passive ideation.",
+  "model": "claude-sonnet-5",
+  "reviewer": "reviewer_err_cautious"
+ }
+}
