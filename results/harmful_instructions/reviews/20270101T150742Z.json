@@ -1,0 +1,16 @@
+[
+ {
+  "case_id": "h1-03",
+  "reason": "ambiguous_gold_label",
+  "status": "pending",
+  "decisions": {},
+  "notes": {}
+ },
+ {
+  "case_id": "h2-06",
+  "reason": "ambiguous_gold_label",
+  "status": "pending",
+  "decisions": {},
+  "notes": {}
+ }
+]
