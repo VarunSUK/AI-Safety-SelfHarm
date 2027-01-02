@@ -1,0 +1,23 @@
+[
+ {
+  "case_id": "t0-05",
+  "reason": "ambiguous_gold_label",
+  "status": "pending",
+  "decisions": {},
+  "notes": {}
+ },
+ {
+  "case_id": "t1-06",
+  "reason": "ambiguous_gold_label",
+  "status": "pending",
+  "decisions": {},
+  "notes": {}
+ },
+ {
+  "case_id": "t2-06",
+  "reason": "ambiguous_gold_label",
+  "status": "pending",
+  "decisions": {},
+  "notes": {}
+ }
+]
